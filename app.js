@@ -119,7 +119,6 @@ document.getElementById('form-maint').addEventListener('submit', function(e) {
     }
     closePanels(); renderTable(); checkOilAlerts();
 });
-
 function startEditRecord(id) {
     const r = records.find(x => String(x.id) === String(id));
     if (!r) return;
@@ -186,6 +185,43 @@ function renderUsersTable() {
         const btn = u.username !== 'admin' ? '<button class="btn btn-danger" onclick="deleteUser(\'' + u.username + '\')">حذف</button>' : '-';
         return '<tr><td>' + u.name + '</td><td>' + u.username + '</td><td>' + u.password + '</td><td>' + (u.role === 'admin' ? 'مدير' : 'موظف') + '</td><td>' + u.branch + '</td><td>' + btn + '</td></tr>';
     }).join('');
+}
+
+function renderCarsDirectory() {
+    const q = (document.getElementById('car-dir-search')?.value || '').toLowerCase();
+    const cb = document.getElementById('cars-dir-body'); if (!cb) return;
+    const userBranch = currentUser && currentUser.branch && currentUser.branch !== 'الكل' ? currentUser.branch : null;
+    cb.innerHTML = Object.keys(carsDB)
+        .filter(k => (!userBranch || carsDB[k].branch === userBranch) && (k.includes(q) || (carsDB[k].plate && carsDB[k].plate.toLowerCase().includes(q))))
+        .map(k => '<tr><td>' + k + '</td><td>' + (carsDB[k].plate || '') + '</td><td>' + (carsDB[k].branch || '') + '</td><td>' + (carsDB[k].type || '') + '</td><td>' + (carsDB[k].year || '') + '</td><td>' + (carsDB[k].chassis || '') + '</td><td>' + (carsDB[k].motor || '') + '</td></tr>')
+        .join('');
+}
+
+function renderTable() {
+    const s = document.getElementById('filter-search').value.toLowerCase();
+    const b = document.getElementById('filter-branch').value;
+    const f = document.getElementById('filter-from').value;
+    const t = document.getElementById('filter-to').value;
+    const isAdmin = currentUser && currentUser.role === 'admin';
+    const userBranch = currentUser && currentUser.branch && currentUser.branch !== 'الكل' ? currentUser.branch : null;
+    let o = 0, p = 0, l = 0;
+
+    const rows = records.filter(r =>
+        (!userBranch || r.branch === userBranch) && (!b || r.branch === b) && (!f || r.date >= f) && (!t || r.date <= t) &&
+        (String(r.car).toLowerCase().includes(s) || (r.plate && r.plate.toLowerCase().includes(s)) || (r.desc && r.desc.toLowerCase().includes(s)))
+    );
+
+    document.getElementById('records-body').innerHTML = rows.map(r => {
+        o += (+r.oil || 0); p += (+r.parts || 0); l += (+r.labor || 0);
+        const ctrl = isAdmin ? '<td><button class="btn btn-edit" onclick="startEditRecord(\'' + r.id + '\')">تعديل</button> <button class="btn btn-danger" onclick="deleteRecord(\'' + r.id + '\')">حذف</button></td>' : '';
+        return '<tr><td>' + r.date + '</td><td><span class="badge">' + r.car + '</span></td><td>' + r.plate + '</td><td>' + r.type + '</td><td>' + r.branch + '</td><td>' + r.km + '</td><td>' + r.desc + '</td><td>' + r.oil + '</td><td>' + r.parts + '</td><td>' + r.labor + '</td><td><b>' + ((+r.oil||0) + (+r.parts||0) + (+r.labor||0)) + '</b></td><td>' + (r.by || '') + '</td>' + ctrl + '</tr>';
+    }).join('');
+
+    document.getElementById('stat-total').innerText = (o + p + l) + ' ج.م';
+    document.getElementById('stat-oils').innerText = o + ' ج.م';
+    document.getElementById('stat-parts').innerText = p + ' ج.م';
+    document.getElementById('stat-labor').innerText = l + ' ج.م';
+    document.getElementById('stat-count').innerText = rows.length;
 }
 
 function checkOilAlerts() {
