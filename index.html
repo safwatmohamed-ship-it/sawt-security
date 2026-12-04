@@ -15,7 +15,7 @@
         .btn { padding: 9px 14px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; color: white; font-size: 0.85rem; }
         .btn-primary { background: #2563eb; } .btn-warning { background: #f59e0b; } .btn-info { background: #0ea5e9; }
         .btn-purple { background: #8b5cf6; } .btn-dark { background: #334155; } .btn-success { background: #10b981; }
-        .btn-secondary { background: #64748b; } .btn-danger { background: #ef4444; padding: 5px 9px; } .btn-edit { background: #f59e0b; padding: 5px 9px; }
+        .btn-secondary { background: #64748b; } .btn-danger { background: #ef4444; padding: 5px 9px; } .btn-edit { background: #f59e0b; padding: 5px 9px; } .btn-print { background: #0284c7; padding: 5px 9px; }
         .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
         .stat-card { background: white; padding: 15px; border-radius: 12px; border-right: 5px solid #2563eb; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
         .form-card { background: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; display: none; border-top: 4px solid #2563eb; box-shadow: 0 4px 10px rgba(0,0,0,0.08); }
@@ -23,6 +23,8 @@
         .form-group { display: flex; flex-direction: column; }
         .form-group label { font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; }
         .form-group input, .form-group select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
+        .branches-checklist { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; max-height: 160px; overflow-y: auto; border: 1px solid #cbd5e1; padding: 10px; border-radius: 8px; background: #f8fafc; }
+        .branches-checklist label { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; cursor: pointer; }
         .filters-bar { background: white; padding: 12px; border-radius: 12px; margin-bottom: 15px; display: flex; gap: 10px; flex-wrap: wrap; }
         .filters-bar input, .filters-bar select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
         .table-container { background: white; border-radius: 12px; overflow-x: auto; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
@@ -31,13 +33,18 @@
         td { padding: 10px; border-bottom: 1px solid #e2e8f0; font-size: 0.85rem; }
         .badge { background: #e0e7ff; color: #1e40af; padding: 3px 8px; border-radius: 4px; font-weight: bold; }
         .admin-only { display: none; }
+        @media print {
+            body * { visibility: hidden; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area { position: absolute; left: 0; top: 0; width: 100%; padding: 20px; background: white; }
+        }
     </style>
 </head>
 <body>
 
 <div id="login-screen">
     <div class="login-box">
-        <img src="logo.png" onerror="this.style.display='none'; document.getElementById('def-logo-1').style.display='inline-block';" style="height:70px; margin-bottom:8px;">
+        <img src="logo.png" onerror="this.style.display='none'; document.getElementById('def-logo-1').style.display='inline-block';" style="height:75px; margin-bottom:8px;">
         <svg id="def-logo-1" style="display:none;" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#1e3a8a" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4" stroke="#10b981"/></svg>
         <h2 style="margin:10px 0 5px;">شركة سوات</h2>
         <p style="color:#64748b; margin-bottom:20px;">نظام إدارة صيانة الأسطول</p>
@@ -51,7 +58,7 @@
 <div class="container" id="app-container" style="display:none;">
     <header>
         <div style="display:flex; align-items:center; gap:10px;">
-            <img src="logo.png" onerror="this.style.display='none'; document.getElementById('def-logo-2').style.display='inline-block';" style="height:46px; background:white; padding:3px; border-radius:8px;">
+            <img src="logo.png" onerror="this.style.display='none'; document.getElementById('def-logo-2').style.display='inline-block';" style="height:48px; background:white; padding:3px; border-radius:8px;">
             <svg id="def-logo-2" style="display:none;" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4" stroke="#34d399"/></svg>
             <div>
                 <h1 style="margin:0; font-size:1.3rem;">شركة سوات — إدارة صيانة الأسطول</h1>
@@ -62,9 +69,11 @@
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button type="button" class="btn btn-primary" onclick="openPanel('add-form')">+ تسجيل صيانة</button>
             <button type="button" class="btn btn-dark" onclick="openPanel('cars-list-panel')">بيانات السيارات</button>
+            <button type="button" class="btn btn-info" onclick="openMonthlyReport()">تقرير شهري</button>
             <button type="button" class="btn btn-warning admin-only" onclick="openPanel('add-car-form')">+ سيارة</button>
             <button type="button" class="btn btn-info admin-only" onclick="openPanel('add-branch-form')">+ فرع</button>
             <button type="button" class="btn btn-purple admin-only" onclick="openPanel('users-panel')">الموظفين</button>
+            <button type="button" class="btn btn-secondary" onclick="openPanel('change-pass-panel')">تغيير الباسورد</button>
             <button type="button" class="btn btn-success" onclick="exportToCSV()">إكسل</button>
             <button type="button" class="btn btn-secondary" onclick="syncOnline()">تحديث ↻</button>
             <button type="button" class="btn btn-danger" onclick="logout()">خروج</button>
@@ -99,12 +108,41 @@
         </form>
     </div>
 
+    <div class="form-card" id="monthly-report-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
+            <h3 style="margin:0;">التقرير الإحصائي الشهري للفروع</h3>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <label style="font-weight:bold;">اختر الشهر:</label>
+                <input type="month" id="report-month" onchange="renderMonthlyReport()" style="padding:6px; border:1px solid #cbd5e1; border-radius:6px;">
+                <button type="button" class="btn btn-print" onclick="printSection('monthly-report-print')">طباعة التقرير</button>
+                <button type="button" class="btn btn-secondary" onclick="closePanels()">إغلاق</button>
+            </div>
+        </div>
+        <div id="monthly-report-print" class="table-container">
+            <table>
+                <thead><tr><th>الفرع</th><th>عدد الحركات</th><th>زيوت وفلاتر</th><th>قطع غيار</th><th>مصنعية</th><th>الإجمالي الكلي</th></tr></thead>
+                <tbody id="monthly-report-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="form-card" id="change-pass-panel">
+        <h3 style="margin-top:0;">تغيير كلمة المرور</h3>
+        <form id="form-change-pass" style="max-width:400px;">
+            <div class="form-group" style="margin-bottom:10px;"><label>كلمة المرور الحالية *</label><input type="password" id="cp-old" required></div>
+            <div class="form-group" style="margin-bottom:10px;"><label>كلمة المرور الجديدة *</label><input type="password" id="cp-new" required></div>
+            <div class="form-group" style="margin-bottom:12px;"><label>تأكيد كلمة المرور الجديدة *</label><input type="password" id="cp-confirm" required></div>
+            <button type="submit" class="btn btn-primary">تحديث كلمة المرور</button>
+            <button type="button" class="btn btn-secondary" onclick="closePanels()">إلغاء</button>
+        </form>
+    </div>
+
     <div class="form-card" id="cars-list-panel">
         <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
             <h3 style="margin:0;">دليل سيارات شركة سوات</h3>
             <button type="button" class="btn btn-secondary" onclick="closePanels()">إغلاق</button>
         </div>
-        <input type="text" id="car-dir-search" placeholder="بحث بالكود أو اللوحة..." oninput="renderCarsDirectory()" style="padding:8px; margin-bottom:10px; width:260px;">
+        <input type="text" id="car-dir-search" placeholder="بحث بالكود أو اللوحة أو النوع..." oninput="renderCarsDirectory()" style="padding:8px; margin-bottom:10px; width:280px;">
         <div class="table-container" style="max-height:400px;"><table><thead><tr><th>الكود</th><th>اللوحة</th><th>الفرع</th><th>النوع</th><th>الموديل</th><th>الشاسيه</th><th>الموتور</th></tr></thead><tbody id="cars-dir-body"></tbody></table></div>
     </div>
 
@@ -115,8 +153,8 @@
                 <div class="form-group"><label>الكود *</label><input type="text" id="new-car-code" required></div>
                 <div class="form-group"><label>اللوحة *</label><input type="text" id="new-car-plate" required></div>
                 <div class="form-group"><label>الفرع *</label><select id="new-car-branch" class="branch-select"></select></div>
-                <div class="form-group"><label>النوع *</label><input type="text" id="new-car-type" required></div>
-                <div class="form-group"><label>الموديل</label><input type="text" id="new-car-year"></div>
+                <div class="form-group"><label>النوع *</label><input type="text" id="new-car-type" required placeholder="مثال: دبابة / جامبو"></div>
+                <div class="form-group"><label>الموديل</label><input type="text" id="new-car-year" placeholder="مثال: 2022"></div>
                 <div class="form-group"><label>الشاسيه</label><input type="text" id="new-car-chassis"></div>
                 <div class="form-group"><label>الموتور</label><input type="text" id="new-car-motor"></div>
             </div>
@@ -134,24 +172,27 @@
 
     <div class="form-card" id="users-panel">
         <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
-            <h3 style="margin:0;">إدارة الموظفين</h3>
+            <h3 style="margin:0;">إدارة الموظفين وصلاحيات الفروع</h3>
             <button type="button" class="btn btn-secondary" onclick="closePanels()">إغلاق</button>
         </div>
         <form id="form-user" style="margin-bottom:15px;">
-            <div class="form-grid">
+            <div class="form-grid" style="margin-bottom:10px;">
                 <div class="form-group"><label>الاسم *</label><input type="text" id="u-name" required></div>
                 <div class="form-group"><label>اليوزر *</label><input type="text" id="u-user" required></div>
                 <div class="form-group"><label>الباسورد *</label><input type="text" id="u-pass" required></div>
                 <div class="form-group"><label>الصلاحية</label><select id="u-role"><option value="user">موظف</option><option value="admin">مدير</option></select></div>
-                <div class="form-group"><label>الفرع</label><select id="u-branch"><option value="الكل">كل الفروع</option></select></div>
             </div>
-            <button type="submit" class="btn btn-purple" style="margin-top:10px;">إنشاء حساب</button>
+            <div class="form-group">
+                <label>الفروع المسموحة للموظف (يمكن اختيار فرع أو أكثر):</label>
+                <div id="u-branches-list" class="branches-checklist"></div>
+            </div>
+            <button type="submit" class="btn btn-purple" style="margin-top:10px;">إنشاء حساب الموظف</button>
         </form>
-        <table><thead><tr><th>الاسم</th><th>اليوزر</th><th>الباسورد</th><th>الصلاحية</th><th>الفرع</th><th>حذف</th></tr></thead><tbody id="users-body"></tbody></table>
+        <table><thead><tr><th>الاسم</th><th>اليوزر</th><th>الباسورد</th><th>الصلاحية</th><th>الفروع المسموحة</th><th>تحكم</th></tr></thead><tbody id="users-body"></tbody></table>
     </div>
 
     <div class="filters-bar">
-        <input type="text" id="filter-search" placeholder="بحث..." oninput="renderTable()">
+        <input type="text" id="filter-search" placeholder="بحث بالكود أو اللوحة أو البيان..." oninput="renderTable()">
         <select id="filter-branch" onchange="renderTable()"><option value="">كل الفروع</option></select>
         <input type="date" id="filter-from" onchange="renderTable()">
         <input type="date" id="filter-to" onchange="renderTable()">
@@ -159,12 +200,14 @@
 
     <div class="table-container">
         <table>
-            <thead><tr><th>التاريخ</th><th>الكود</th><th>اللوحة</th><th>النوع</th><th>الفرع</th><th>العداد</th><th>البيان</th><th>زيوت</th><th>قطع غيار</th><th>مصنعية</th><th>الإجمالي</th><th>بواسطة</th><th class="admin-only">تحكم</th></tr></thead>
+            <thead><tr><th>التاريخ</th><th>الكود</th><th>اللوحة</th><th>النوع</th><th>الفرع</th><th>العداد</th><th>البيان</th><th>زيوت</th><th>قطع غيار</th><th>مصنعية</th><th>الإجمالي</th><th>بواسطة</th><th>إجراءات</th></tr></thead>
             <tbody id="records-body"></tbody>
         </table>
     </div>
 </div>
 
-<script src="app.js?v=15"></script>
+<div id="print-area" style="display:none;"></div>
+
+<script src="app.js?v=25"></script>
 </body>
 </html>
