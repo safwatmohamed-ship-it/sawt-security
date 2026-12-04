@@ -115,7 +115,7 @@
                 <div class="form-group"><label>الفرع *</label><select id="new-car-branch" class="branch-select"></select></div>
                 <div class="form-group"><label>النوع *</label><input type="text" id="new-car-type" required></div>
                 <div class="form-group"><label>الموديل</label><input type="text" id="new-car-year"></div>
-                               <div class="form-group"><label>الشاسيه</label><input type="text" id="new-car-chassis"></div>
+                                              <div class="form-group"><label>الشاسيه</label><input type="text" id="new-car-chassis"></div>
                 <div class="form-group"><label>الموتور</label><input type="text" id="new-car-motor"></div>
             </div>
             <div style="margin-top:12px;"><button type="submit" class="btn btn-warning">حفظ</button> <button type="button" class="btn btn-secondary" onclick="closePanels()">إلغاء</button></div>
@@ -164,6 +164,8 @@
 </div>
 
 <script>
+const API_URL = "https://google.com";
+
 const API_URL = "https://google.com";
 let carsDB = {}, records = [], currentUser = null;
 let branchesDB = ["القاهرة ATM","القاهرة نقل اموال","المنصورة ATM","المنصورة نقل اموال","اسكندرية ATM","اسكندرية نقل اموال","اسيوط ATM","اسيوط نقل اموال","المعادي ATM","المعادي نقل اموال","المنيا ATM","المنيا نقل اموال","قنا ATM","قنا نقل اموال","الغردقة ATM","الغردقة نقل اموال","السويس ATM","السويس نقل اموال","اكتوبر"];
