@@ -1,3 +1,118 @@
-<script src="app.js"></script>
-</body>
-</html>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>شركة سوات - إدارة صيانة الأسطول</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background: #f1f5f9; color: #1e293b; margin: 0; padding: 15px; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        #login-screen { position: fixed; inset: 0; background: #0f172a; display: flex; align-items: center; justify-content: center; z-index: 9999; }
+        .login-box { background: white; padding: 35px; border-radius: 16px; width: 380px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+        .login-box input { width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; text-align: right; }
+        header { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: white; padding: 18px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+        .btn { padding: 9px 14px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; color: white; font-size: 0.85rem; }
+        .btn-primary { background: #2563eb; } .btn-warning { background: #f59e0b; } .btn-info { background: #0ea5e9; }
+        .btn-purple { background: #8b5cf6; } .btn-dark { background: #334155; } .btn-success { background: #10b981; }
+        .btn-secondary { background: #64748b; } .btn-danger { background: #ef4444; padding: 5px 9px; } .btn-edit { background: #f59e0b; padding: 5px 9px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 15px; border-radius: 12px; border-right: 5px solid #2563eb; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .form-card { background: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; display: none; border-top: 4px solid #2563eb; box-shadow: 0 4px 10px rgba(0,0,0,0.08); }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; }
+        .form-group input, .form-group select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
+        .filters-bar { background: white; padding: 12px; border-radius: 12px; margin-bottom: 15px; display: flex; gap: 10px; flex-wrap: wrap; }
+        .filters-bar input, .filters-bar select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
+        .table-container { background: white; border-radius: 12px; overflow-x: auto; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        table { width: 100%; border-collapse: collapse; text-align: right; }
+        th { background: #f8fafc; padding: 10px; border-bottom: 2px solid #e2e8f0; }
+        td { padding: 10px; border-bottom: 1px solid #e2e8f0; font-size: 0.85rem; }
+        .badge { background: #e0e7ff; color: #1e40af; padding: 3px 8px; border-radius: 4px; font-weight: bold; }
+        .admin-only { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="login-screen">
+    <div class="login-box">
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#1e3a8a" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4" stroke="#10b981"/></svg>
+        <h2 style="margin:10px 0 5px;">شركة سوات</h2>
+        <p style="color:#64748b; margin-bottom:20px;">نظام إدارة صيانة الأسطول</p>
+        <input type="text" id="login-user" placeholder="اسم المستخدم">
+        <input type="password" id="login-pass" placeholder="كلمة المرور">
+        <button type="button" onclick="doLogin()" class="btn btn-primary" style="width:100%; padding:12px; font-size:1rem;">دخول للنظام</button>
+        <div id="login-msg" style="color:#ef4444; margin-top:10px; font-size:0.85rem;"></div>
+    </div>
+</div>
+
+<div class="container" id="app-container" style="display:none;">
+    <header>
+        <div style="display:flex; align-items:center; gap:10px;">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4" stroke="#34d399"/></svg>
+            <div>
+                <h1 style="margin:0; font-size:1.3rem;">شركة سوات — إدارة صيانة الأسطول</h1>
+                <small id="sync-status" style="background:rgba(255,255,255,0.2); padding:2px 8px; border-radius:10px;">جاري الاتصال...</small>
+                <small id="user-badge" style="background:#10b981; padding:2px 8px; border-radius:10px;"></small>
+            </div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" onclick="openPanel('add-form')">+ تسجيل صيانة</button>
+            <button type="button" class="btn btn-dark" onclick="openPanel('cars-list-panel')">بيانات السيارات</button>
+            <button type="button" class="btn btn-warning admin-only" onclick="openPanel('add-car-form')">+ سيارة</button>
+            <button type="button" class="btn btn-info admin-only" onclick="openPanel('add-branch-form')">+ فرع</button>
+            <button type="button" class="btn btn-purple admin-only" onclick="openPanel('users-panel')">الموظفين</button>
+            <button type="button" class="btn btn-success" onclick="exportToCSV()">إكسل</button>
+            <button type="button" class="btn btn-secondary" onclick="syncOnline()">تحديث ↻</button>
+            <button type="button" class="btn btn-danger" onclick="logout()">خروج</button>
+        </div>
+    </header>
+
+    <div class="stats-grid">
+        <div class="stat-card"><small>الإجمالي</small><h2 id="stat-total" style="margin:5px 0 0;">0 ج.م</h2></div>
+        <div class="stat-card" style="border-color:#f59e0b;"><small>زيوت وفلاتر</small><h2 id="stat-oils" style="margin:5px 0 0;">0 ج.م</h2></div>
+        <div class="stat-card" style="border-color:#10b981;"><small>قطع غيار</small><h2 id="stat-parts" style="margin:5px 0 0;">0 ج.م</h2></div>
+        <div class="stat-card" style="border-color:#8b5cf6;"><small>مصنعية</small><h2 id="stat-labor" style="margin:5px 0 0;">0 ج.م</h2></div>
+        <div class="stat-card" style="border-color:#64748b;"><small>الحركات</small><h2 id="stat-count" style="margin:5px 0 0;">0</h2></div>
+    </div>
+
+    <div class="form-card" id="add-form">
+        <h3 style="margin-top:0;">تسجيل / تعديل صيانة</h3>
+        <form id="form-maint">
+            <input type="hidden" id="edit-record-id">
+            <div class="form-grid">
+                <div class="form-group"><label>كود السيارة *</label><input type="text" id="in-car" required placeholder="مثال: 101"></div>
+                <div class="form-group"><label>اللوحة</label><input type="text" id="in-plate" readonly style="background:#f8fafc; font-weight:bold;"></div>
+                <div class="form-group"><label>الفرع *</label><select id="in-branch" class="branch-select"></select></div>
+                <div class="form-group"><label>النوع والموديل</label><input type="text" id="in-model" readonly style="background:#f8fafc;"></div>
+                <div class="form-group"><label>التاريخ *</label><input type="date" id="in-date" required></div>
+                <div class="form-group"><label>زيوت</label><input type="number" step="0.01" id="in-oil" value="0"></div>
+                <div class="form-group"><label>قطع غيار</label><input type="number" step="0.01" id="in-parts" value="0"></div>
+                <div class="form-group"><label>مصنعية</label><input type="number" step="0.01" id="in-labor" value="0"></div>
+                <div class="form-group"><label>العداد</label><input type="number" id="in-km"></div>
+                <div class="form-group" style="grid-column:1/-1;"><label>بيان الصيانة *</label><input type="text" id="in-desc" required></div>
+            </div>
+            <div style="margin-top:12px;"><button type="submit" class="btn btn-success">حفظ</button> <button type="button" class="btn btn-secondary" onclick="closePanels()">إلغاء</button></div>
+        </form>
+    </div>
+
+    <div class="form-card" id="cars-list-panel">
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+            <h3 style="margin:0;">دليل سيارات شركة سوات</h3>
+            <button type="button" class="btn btn-secondary" onclick="closePanels()">إغلاق</button>
+        </div>
+        <input type="text" id="car-dir-search" placeholder="بحث بالكود أو اللوحة..." oninput="renderCarsDirectory()" style="padding:8px; margin-bottom:10px; width:260px;">
+        <div class="table-container" style="max-height:400px;"><table><thead><tr><th>الكود</th><th>اللوحة</th><th>الفرع</th><th>النوع</th><th>الموديل</th><th>الشاسيه</th><th>الموتور</th></tr></thead><tbody id="cars-dir-body"></tbody></table></div>
+    </div>
+
+    <div class="form-card" id="add-car-form">
+        <h3 style="margin-top:0;">إضافة سيارة جديدة</h3>
+        <form id="form-car">
+            <div class="form-grid">
+                <div class="form-group"><label>الكود *</label><input type="text" id="new-car-code" required></div>
+                <div class="form-group"><label>اللوحة *</label><input type="text" id="new-car-plate" required></div>
+                <div class="form-group"><label>الفرع *</label><select id="new-car-branch" class="branch-select"></select></div>
+                <div class="form-group"><label>النوع *</label><input type="text" id="new-car-type" required></div>
+                <div class="form-group"><label>الموديل</label><input type="text" id="new-car-year"></div>
+                <div class="form-group"><label>الشاسيه</label><input type="text" id="new-car-chassis"></div>
