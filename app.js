@@ -189,3 +189,37 @@ function renderUsersTable() {
 }
 
 function renderCarsDirectory() {
+function checkOilAlerts() {
+    let alertBox = document.getElementById('oil-alerts-box');
+    if (!alertBox) {
+        alertBox = document.createElement('div');
+        alertBox.id = 'oil-alerts-box';
+        const stats = document.querySelector('.stats-grid');
+        if (stats) stats.parentNode.insertBefore(alertBox, stats.nextSibling);
+    }
+    const userBranch = currentUser && currentUser.branch && currentUser.branch !== 'الكل' ? currentUser.branch : null;
+    const lastOil = {}, maxKm = {};
+    records.forEach(r => {
+        if (userBranch && r.branch !== userBranch) return;
+        const km = parseInt(r.km);
+        if (!isNaN(km)) {
+            if (!maxKm[r.car] || km > maxKm[r.car]) maxKm[r.car] = km;
+            if ((+r.oil > 0 || (r.desc && r.desc.includes('زيت'))) && (!lastOil[r.car] || km > lastOil[r.car])) lastOil[r.car] = km;
+        }
+    });
+    const due = [];
+    Object.keys(lastOil).forEach(car => {
+        const diff = (maxKm[car] || 0) - lastOil[car];
+        if (diff >= 4500) due.push('سيارة <b>' + car + '</b> (' + (carsDB[car] ? carsDB[car].plate : '') + ') قطعت <b>' + diff + ' كم</b> منذ آخر تغيير زيت');
+    });
+    alertBox.innerHTML = due.length > 0 ? '<div style="background:#fef2f2; border:1px solid #ef4444; border-right:5px solid #ef4444; color:#991b1b; padding:12px 16px; border-radius:10px; margin-bottom:15px; font-size:0.9rem;">⚠️ <b>تنبيه صيانة الزيوت:</b> ' + due.join(' &nbsp;|&nbsp; ') + '</div>' : '';
+}
+
+function exportToCSV() {
+    const header = ["التاريخ","الكود","اللوحة","النوع","الفرع","العداد","البيان","زيوت","قطع غيار","مصنعية","الإجمالي"].join(",");
+    const lines = records.map(r => [r.date, r.car, r.plate, r.type, r.branch, r.km, r.desc, r.oil, r.parts, r.labor, ((+r.oil||0) + (+r.parts||0) + (+r.labor||0))].map(v => '"' + v + '"').join(","));
+    const csv = "\uFEFF" + [header, ...lines].join("\n");
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.download = 'swat.csv'; a.click();
+}
+
+if (sessionStorage.getItem('swat_user')) { currentUser = JSON.parse(sessionStorage.getItem('swat_user')); startApp(); syncOnline(); }
