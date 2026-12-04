@@ -236,5 +236,17 @@ function renderCarsDirectory() {
 }
 
 function renderTable() {
+    function doLogin() {
+    var u = document.getElementById('login-user').value.trim().toLowerCase();
+    var p = document.getElementById('login-pass').value.trim();
+    if (u === "admin" && p === "123456") {
+        currentUser = { username: "admin", name: "مدير الأسطول", role: "admin", branch: "الكل" };
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('app-container').style.display = 'block';
+        if (typeof syncOnline === "function") syncOnline();
+    } else {
+        alert("خطأ في البيانات!");
+    }
+}
     const s = document.getElementById('filter-search').value.toLowerCase();
     const b = document.getElementById('filter-branch').value;
