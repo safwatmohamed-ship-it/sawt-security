@@ -3,33 +3,13 @@ var p2 = "/macros" + "/s/";
 var p3 = "AKfycbzhvcvXHO78nrc37EfYbX4BPWLVtsbIW6Oyzrqw-V20Pkt5k8gT9pTw0dNi3KXBrTkavQ/exec";
 var API_URL = p1 + p2 + p3;
 
-let carsDB = {}, records = [], currentUser = null;
-let localNewCars = JSON.parse(localStorage.getItem('swat_local_cars') || '{}');
+let carsDB = {}, localCarsCache = {}, records = [], currentUser = null;
 let branchesDB = ["القاهرة ATM","القاهرة نقل اموال","المنصورة ATM","المنصورة نقل اموال","اسكندرية ATM","اسكندرية نقل اموال","اسيوط ATM","اسيوط نقل اموال","المعادي ATM","المعادي نقل اموال","المنيا ATM","المنيا نقل اموال","قنا ATM","قنا نقل اموال","الغردقة ATM","الغردقة نقل اموال","السويس ATM","السويس نقل اموال","اكتوبر"];
 let usersDB = [{ username: "admin", password: "123456", name: "مدير الأسطول", role: "admin", branch: "الكل" }];
 
-function getUserAllowedBranches(user) {
-    if (!user || !user.branch || user.branch === 'الكل') return null;
-    if (Array.isArray(user.branch)) return user.branch;
-    return String(user.branch).split(',').map(s => s.trim()).filter(Boolean);
-}
-
-function isBranchAllowed(user, branchName) {
-    const allowed = getUserAllowedBranches(user);
-    if (!allowed) return true;
-    return allowed.includes(branchName);
-}
-
-function normalizeCar(c) {
-    if (!c) return { plate: '', branch: '', type: '', year: '', chassis: '', motor: '' };
-    return {
-        plate: c.plate || c.Plate || '',
-        branch: c.branch || c.Branch || '',
-        type: c.type || c.Type || c.model || c.Model || c.carType || '',
-        year: c.year || c.Year || '',
-        chassis: c.chassis || c.Chassis || '',
-        motor: c.motor || c.Motor || ''
-    };
+function getUserAllowedBranches() {
+    if (!currentUser || !currentUser.branch || currentUser.branch === 'الكل') return null;
+    return String(currentUser.branch).split(',').map(b => b.trim()).filter(Boolean);
 }
 
 async function doLogin() {
@@ -61,31 +41,24 @@ async function syncOnline() {
         if (data.records) records = data.records;
         if (data.extraCars) {
             Object.keys(data.extraCars).forEach(k => {
-                const norm = normalizeCar(data.extraCars[k]);
-                if (!norm.type && localNewCars[k]?.type) norm.type = localNewCars[k].type;
-                carsDB[k] = norm;
+                const sc = data.extraCars[k];
+                const lc = localCarsCache[k] || {};
+                carsDB[k] = {
+                    plate: sc.plate || lc.plate || '',
+                    branch: sc.branch || lc.branch || '',
+                    type: sc.type || sc.model || sc.carType || lc.type || '',
+                    year: sc.year || lc.year || '',
+                    chassis: sc.chassis || lc.chassis || '',
+                    motor: sc.motor || lc.motor || ''
+                };
             });
         }
-        Object.keys(localNewCars).forEach(k => {
-            if (!carsDB[k]) carsDB[k] = normalizeCar(localNewCars[k]);
-            else if (!carsDB[k].type && localNewCars[k].type) carsDB[k].type = localNewCars[k].type;
-        });
+        Object.assign(carsDB, localCarsCache);
         if (data.extraBranches) data.extraBranches.forEach(b => { if (!branchesDB.includes(b)) branchesDB.push(b); });
-        if (data.users && data.users.length) {
-            usersDB = data.users;
-            if (currentUser) {
-                const updatedMe = usersDB.find(x => x.username === currentUser.username);
-                if (updatedMe) {
-                    currentUser = updatedMe;
-                    sessionStorage.setItem('swat_user', JSON.stringify(currentUser));
-                }
-            }
-        }
+        if (data.users && data.users.length) usersDB = data.users;
         if (st) st.innerText = "متصل أونلاين ✓ (" + Object.keys(carsDB).length + " سيارة)";
         updateBranchesUI(); renderTable(); renderCarsDirectory(); renderUsersTable(); checkOilAlerts();
-    } catch (e) {
-        if (st) st.innerText = "خطأ في الاتصال بالسيرفر";
-    }
+    } catch (e) { if (st) st.innerText = "خطأ في الاتصال بالسيرفر"; }
 }
 
 async function sendToServer(payload) {
@@ -98,8 +71,7 @@ function startApp() {
     document.getElementById('app-container').style.display = 'block';
     const dt = document.getElementById('in-date'); if (dt) dt.valueAsDate = new Date();
     const isAdmin = currentUser && currentUser.role === 'admin';
-    const allowed = getUserAllowedBranches(currentUser);
-    const bLabel = allowed ? ' — ' + allowed.join(' / ') : '';
+    const bLabel = (currentUser.branch && currentUser.branch !== 'الكل') ? ' — ' + currentUser.branch : '';
     document.getElementById('user-badge').innerText = currentUser.name + bLabel;
     document.querySelectorAll('.admin-only').forEach(el => el.style.display = isAdmin ? 'inline-block' : 'none');
     updateBranchesUI(); renderTable(); renderCarsDirectory();
@@ -108,14 +80,14 @@ function startApp() {
 function logout() { sessionStorage.removeItem('swat_user'); location.reload(); }
 
 function openPanel(id) {
-    ['add-form','cars-list-panel','add-car-form','add-branch-form','users-panel','monthly-report-panel','change-pass-panel'].forEach(p => {
+    ['add-form','cars-list-panel','add-car-form','add-branch-form','users-panel','pass-panel','report-panel'].forEach(p => {
         const el = document.getElementById(p);
         if (el) el.style.display = (p === id && el.style.display !== 'block') ? 'block' : 'none';
     });
 }
 
 function closePanels() {
-    ['add-form','cars-list-panel','add-car-form','add-branch-form','users-panel','monthly-report-panel','change-pass-panel'].forEach(p => {
+    ['add-form','cars-list-panel','add-car-form','add-branch-form','users-panel','pass-panel','report-panel'].forEach(p => {
         const el = document.getElementById(p);
         if (el) el.style.display = 'none';
     });
@@ -125,35 +97,34 @@ function closePanels() {
 }
 
 function updateBranchesUI() {
-    const allowed = getUserAllowedBranches(currentUser);
-    const listForSelect = allowed ? allowed : branchesDB;
-    const opts = listForSelect.map(b => '<option value="' + b + '">' + b + '</option>').join('');
+    const userBranches = getUserAllowedBranches();
+    const allowedBranches = userBranches ? userBranches : branchesDB;
+    const opts = allowedBranches.map(b => '<option value="' + b + '">' + b + '</option>').join('');
     document.querySelectorAll('.branch-select').forEach(s => s.innerHTML = opts);
-
     const fb = document.getElementById('filter-branch');
     if (fb) {
-        fb.innerHTML = (allowed && allowed.length === 1) ? opts : '<option value="">كل الفروع المسموحة</option>' + opts;
+        fb.innerHTML = (userBranches && userBranches.length === 1) ? opts : '<option value="">كل الفروع المسموحة</option>' + opts;
     }
-
     const ubl = document.getElementById('u-branches-list');
     if (ubl) {
-        ubl.innerHTML = '<label style="font-weight:bold; color:#1e3a8a;"><input type="checkbox" value="الكل" onchange="toggleAllBranches(this)"> كل الفروع (صلاحية شاملة)</label>' +
-            branchesDB.map(b => '<label><input type="checkbox" class="u-branch-chk" value="' + b + '"> ' + b + '</label>').join('');
+        let html = '<label><input type="checkbox" id="chk-all-branches" value="الكل" onchange="toggleAllBranches(this)"> <b>كل الفروع</b></label>';
+        html += branchesDB.map(b => '<label><input type="checkbox" class="u-branch-chk" value="' + b + '"> ' + b + '</label>').join('');
+        ubl.innerHTML = html;
     }
 }
 
 function toggleAllBranches(cb) {
-    document.querySelectorAll('.u-branch-chk').forEach(chk => {
-        chk.checked = cb.checked;
-        chk.disabled = cb.checked;
+    document.querySelectorAll('.u-branch-chk').forEach(el => {
+        el.checked = cb.checked;
+        el.disabled = cb.checked;
     });
 }
 
 document.getElementById('in-car')?.addEventListener('input', function() {
     const c = carsDB[this.value.trim()];
     document.getElementById('in-plate').value = c ? c.plate : 'غير مسجل';
-    document.getElementById('in-model').value = c ? ((c.type || '-') + (c.year ? ' (' + c.year + ')' : '')) : 'غير مسجل';
-    if (c && c.branch) {
+    document.getElementById('in-model').value = c ? ((c.type || '') + (c.year ? ' (' + c.year + ')' : '')) : 'غير مسجل';
+    if (c && branchesDB.includes(c.branch)) {
         const inB = document.getElementById('in-branch');
         if (inB && [...inB.options].some(o => o.value === c.branch)) inB.value = c.branch;
     }
@@ -165,8 +136,9 @@ document.getElementById('form-maint')?.addEventListener('submit', function(e) {
     const code = document.getElementById('in-car').value.trim();
     const c = carsDB[code] || { plate: 'غير مسجل', type: '-' };
     const selectedBranch = document.getElementById('in-branch').value;
-    if (!isBranchAllowed(currentUser, selectedBranch)) {
-        alert('غير مسموح لك بتسجيل صيانة لهذا الفرع!'); return;
+    const userBranches = getUserAllowedBranches();
+    if (userBranches && !userBranches.includes(selectedBranch)) {
+        alert('غير مسموح لك بتسجيل صيانة لفرع غير مصرح لك به!'); return;
     }
     const rec = {
         id: editId || Date.now(), car: code, plate: c.plate, type: c.type || '-', branch: selectedBranch,
@@ -210,62 +182,36 @@ function deleteRecord(id) {
     }
 }
 
-function printMaintenanceOrder(id) {
+function printVoucher(id) {
     const r = records.find(x => String(x.id) === String(id));
     if (!r) return;
     const total = (+r.oil || 0) + (+r.parts || 0) + (+r.labor || 0);
-    const pa = document.getElementById('print-area');
-    pa.style.display = 'block';
-    pa.innerHTML = `
-        <div dir="rtl" style="font-family:'Segoe UI',Tahoma,sans-serif; border:2px solid #1e3a8a; border-radius:12px; padding:25px; max-width:750px; margin:0 auto;">
-            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #cbd5e1; padding-bottom:15px; margin-bottom:20px;">
-                <div>
-                    <h2 style="margin:0; color:#1e3a8a;">شركة سوات للأمن والحراسة ونقل الأموال</h2>
-                    <p style="margin:5px 0 0; color:#475569; font-weight:bold;">إذن صرف / أمر شغل صيانة مركبة</p>
-                </div>
-                <img src="logo.png" onerror="this.style.display='none'" style="height:65px;">
-            </div>
-            <table style="width:100%; border-collapse:collapse; margin-bottom:20px;">
-                <tr><td style="padding:8px; border:1px solid #cbd5e1; background:#f8fafc;"><b>رقم الإذن:</b> #${r.id}</td><td style="padding:8px; border:1px solid #cbd5e1; background:#f8fafc;"><b>التاريخ:</b> ${r.date}</td></tr>
-                <tr><td style="padding:8px; border:1px solid #cbd5e1;"><b>كود السيارة:</b> ${r.car}</td><td style="padding:8px; border:1px solid #cbd5e1;"><b>رقم اللوحة:</b> ${r.plate}</td></tr>
-                <tr><td style="padding:8px; border:1px solid #cbd5e1;"><b>النوع والموديل:</b> ${r.type || '-'}</td><td style="padding:8px; border:1px solid #cbd5e1;"><b>الفرع:</b> ${r.branch}</td></tr>
-                <tr><td style="padding:8px; border:1px solid #cbd5e1;"><b>قراءة العداد:</b> ${r.km} كم</td><td style="padding:8px; border:1px solid #cbd5e1;"><b>مسؤول التسجيل:</b> ${r.by || '-'}</td></tr>
-            </table>
-            <div style="border:1px solid #cbd5e1; padding:12px; border-radius:8px; margin-bottom:20px; background:#f8fafc;">
-                <b>بيان الأعمال المنفذة:</b><p style="margin:8px 0 0;">${r.desc}</p>
-            </div>
-            <table style="width:100%; border-collapse:collapse; text-align:center; margin-bottom:30px;">
-                <thead><tr style="background:#1e3a8a; color:white;"><th style="padding:10px; border:1px solid #cbd5e1;">تكلفة الزيوت</th><th style="padding:10px; border:1px solid #cbd5e1;">قطع الغيار</th><th style="padding:10px; border:1px solid #cbd5e1;">المصنعية</th><th style="padding:10px; border:1px solid #cbd5e1;">الإجمالي النهائي</th></tr></thead>
-                <tbody><tr><td style="padding:10px; border:1px solid #cbd5e1;">${r.oil} ج.م</td><td style="padding:10px; border:1px solid #cbd5e1;">${r.parts} ج.م</td><td style="padding:10px; border:1px solid #cbd5e1;">${r.labor} ج.م</td><td style="padding:10px; border:1px solid #cbd5e1; font-size:1.1rem;"><b>${total} ج.م</b></td></tr></tbody>
-            </table>
-            <div style="display:flex; justify-content:space-between; margin-top:40px; text-align:center;">
-                <div><b>توقيع مشرف الحركة</b><br><br>........................</div>
-                <div><b>توقيع مدير الصيانة</b><br><br>........................</div>
-                <div><b>اعتماد الإدارة المالية</b><br><br>........................</div>
-            </div>
-        </div>
-    `;
-    window.print();
-    pa.style.display = 'none';
+    const w = window.open('', '_blank');
+    w.document.write('<html lang="ar" dir="rtl"><head><title>إذن صيانة</title><style>body{font-family:Tahoma,sans-serif;padding:30px;color:#1e293b;}.box{border:2px solid #1e3a8a;padding:25px;border-radius:12px;max-width:750px;margin:0 auto;}.hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e2e8f0;padding-bottom:15px;margin-bottom:20px;}table{width:100%;border-collapse:collapse;margin-top:15px;}th,td{border:1px solid #cbd5e1;padding:10px;text-align:right;}th{background:#f1f5f9;}.signs{display:flex;justify-content:space-between;margin-top:50px;text-align:center;}</style></head><body>');
+    w.document.write('<div class="box"><div class="hdr"><div><h2 style="margin:0;color:#1e3a8a;">شركة سوات للخدمات الأمنية</h2><p style="margin:4px 0 0;">إذن صيانة وأمر شغل سيارة</p></div><img src="logo.png" style="height:65px;" onerror="this.style.display=\'none\'"></div>');
+    w.document.write('<table><tr><th>رقم الإذن</th><td>' + r.id + '</td><th>التاريخ</th><td>' + r.date + '</td></tr><tr><th>كود السيارة</th><td>' + r.car + '</td><th>رقم اللوحة</th><td>' + r.plate + '</td></tr><tr><th>النوع</th><td>' + r.type + '</td><th>الفرع</th><td>' + r.branch + '</td></tr><tr><th>قراءة العداد</th><td>' + r.km + ' كم</td><th>المسؤول</th><td>' + (r.by || '') + '</td></tr><tr><th>بيان الأعمال</th><td colspan="3">' + r.desc + '</td></tr></table>');
+    w.document.write('<table><thead><tr><th>تكلفة الزيوت</th><th>تكلفة قطع الغيار</th><th>تكلفة المصنعية</th><th>الإجمالي النهائي</th></tr></thead><tbody><tr><td>' + r.oil + ' ج.م</td><td>' + r.parts + ' ج.م</td><td>' + r.labor + ' ج.م</td><td><b>' + total + ' ج.م</b></td></tr></tbody></table>');
+    w.document.write('<div class="signs"><div>توقيع السائق<br><br>....................</div><div>مسؤول الصيانة<br><br>....................</div><div>اعتماد مدير الأسطول<br><br>....................</div></div></div>');
+    w.document.write('<script>window.onload=function(){window.print();}</script></body></html>');
+    w.document.close();
 }
 
 function openMonthlyReport() {
-    openPanel('monthly-report-panel');
+    openPanel('report-panel');
     const rm = document.getElementById('report-month');
     if (rm && !rm.value) rm.value = new Date().toISOString().slice(0, 7);
     renderMonthlyReport();
 }
 
 function renderMonthlyReport() {
-    const month = document.getElementById('report-month')?.value || '';
-    const body = document.getElementById('monthly-report-body');
-    if (!body) return;
+    const m = document.getElementById('report-month').value;
+    const userBranches = getUserAllowedBranches();
     const summary = {};
     let gCount = 0, gOil = 0, gParts = 0, gLabor = 0;
 
     records.forEach(r => {
-        if (!isBranchAllowed(currentUser, r.branch)) return;
-        if (month && (!r.date || !r.date.startsWith(month))) return;
+        if (userBranches && !userBranches.includes(r.branch)) return;
+        if (m && (!r.date || !r.date.startsWith(m))) return;
         if (!summary[r.branch]) summary[r.branch] = { count: 0, oil: 0, parts: 0, labor: 0 };
         summary[r.branch].count++;
         summary[r.branch].oil += (+r.oil || 0);
@@ -273,45 +219,38 @@ function renderMonthlyReport() {
         summary[r.branch].labor += (+r.labor || 0);
     });
 
-    const rowsHtml = Object.keys(summary).map(b => {
+    const rows = Object.keys(summary).map(b => {
         const s = summary[b];
         const tot = s.oil + s.parts + s.labor;
         gCount += s.count; gOil += s.oil; gParts += s.parts; gLabor += s.labor;
         return '<tr><td><b>' + b + '</b></td><td>' + s.count + '</td><td>' + s.oil + ' ج.م</td><td>' + s.parts + ' ج.م</td><td>' + s.labor + ' ج.م</td><td><b>' + tot + ' ج.م</b></td></tr>';
     }).join('');
 
-    const grandTotal = gOil + gParts + gLabor;
-    body.innerHTML = rowsHtml + '<tr style="background:#e0e7ff; font-weight:bold;"><td>الإجمالي العام</td><td>' + gCount + '</td><td>' + gOil + ' ج.م</td><td>' + gParts + ' ج.م</td><td>' + gLabor + ' ج.م</td><td>' + grandTotal + ' ج.م</td></tr>';
+    const totalRow = '<tr style="background:#e0e7ff;font-weight:bold;"><td>الإجمالي العام</td><td>' + gCount + '</td><td>' + gOil + ' ج.م</td><td>' + gParts + ' ج.م</td><td>' + gLabor + ' ج.م</td><td>' + (gOil + gParts + gLabor) + ' ج.م</td></tr>';
+    document.getElementById('report-body').innerHTML = rows ? (rows + totalRow) : '<tr><td colspan="6" style="text-align:center;">لا توجد حركات مسجلة في هذا الشهر</td></tr>';
 }
 
-function printSection(elId) {
-    const content = document.getElementById(elId)?.innerHTML || '';
-    const month = document.getElementById('report-month')?.value || '';
-    const pa = document.getElementById('print-area');
-    pa.style.display = 'block';
-    pa.innerHTML = '<div dir="rtl" style="font-family:Segoe UI,Tahoma;"><h2 style="text-align:center;">شركة سوات — التقرير الشهري لصيانة الأسطول (' + month + ')</h2>' + content + '</div>';
-    window.print();
-    pa.style.display = 'none';
+function printMonthlyReport() {
+    const m = document.getElementById('report-month').value;
+    const content = document.getElementById('report-print-area').innerHTML;
+    const w = window.open('', '_blank');
+    w.document.write('<html lang="ar" dir="rtl"><head><title>تقرير شهري</title><style>body{font-family:Tahoma,sans-serif;padding:25px;}table{width:100%;border-collapse:collapse;margin-top:15px;}th,td{border:1px solid #cbd5e1;padding:10px;text-align:right;}th{background:#f1f5f9;}</style></head><body><h2>شركة سوات — تقرير الصيانة الشهري (' + m + ')</h2>' + content + '<script>window.onload=function(){window.print();}</script></body></html>');
+    w.document.close();
 }
 
-document.getElementById('form-change-pass')?.addEventListener('submit', function(e) {
+document.getElementById('form-pass')?.addEventListener('submit', function(e) {
     e.preventDefault();
-    const oldP = document.getElementById('cp-old').value.trim();
-    const newP = document.getElementById('cp-new').value.trim();
-    const confP = document.getElementById('cp-confirm').value.trim();
-    if (oldP !== String(currentUser.password)) { alert('كلمة المرور الحالية غير صحيحة!'); return; }
-    if (newP !== confP) { alert('كلمة المرور الجديدة غير متطابقة!'); return; }
-    if (newP.length < 4) { alert('كلمة المرور قصيرة جداً!'); return; }
-
+    const oldP = document.getElementById('old-pass').value.trim();
+    const newP = document.getElementById('new-pass').value.trim();
+    if (oldP !== String(currentUser.password)) {
+        alert('كلمة المرور الحالية غير صحيحة!'); return;
+    }
     currentUser.password = newP;
-    sessionStorage.setItem('swat_user', JSON.stringify(currentUser));
     const idx = usersDB.findIndex(u => u.username === currentUser.username);
     if (idx > -1) usersDB[idx].password = newP;
-
-    sendToServer({ action: "delete_user", username: currentUser.username });
-    setTimeout(() => { sendToServer({ action: "add_user", user: currentUser }); }, 600);
-
-    alert('تم تحديث كلمة المرور بنجاح!');
+    sessionStorage.setItem('swat_user', JSON.stringify(currentUser));
+    sendToServer({ action: "add_user", user: currentUser });
+    alert('تم تغيير كلمة المرور بنجاح!');
     this.reset();
     closePanels();
 });
@@ -323,13 +262,13 @@ document.getElementById('form-car')?.addEventListener('submit', function(e) {
         plate: document.getElementById('new-car-plate').value.trim(),
         branch: document.getElementById('new-car-branch').value,
         type: document.getElementById('new-car-type').value.trim(),
+        model: document.getElementById('new-car-type').value.trim(),
         year: document.getElementById('new-car-year').value.trim(),
         chassis: document.getElementById('new-car-chassis').value.trim(),
         motor: document.getElementById('new-car-motor').value.trim()
     };
+    localCarsCache[code] = car;
     carsDB[code] = car;
-    localNewCars[code] = car;
-    localStorage.setItem('swat_local_cars', JSON.stringify(localNewCars));
     sendToServer({ action: "add_car", code: code, car: car });
     this.reset();
     closePanels();
@@ -347,10 +286,10 @@ document.getElementById('form-branch')?.addEventListener('submit', function(e) {
 
 document.getElementById('form-user')?.addEventListener('submit', function(e) {
     e.preventDefault();
-    const allChk = document.querySelector('#u-branches-list input[value="الكل"]');
+    const allChk = document.getElementById('chk-all-branches');
     let selectedBranches = "الكل";
     if (!allChk || !allChk.checked) {
-        const checked = [...document.querySelectorAll('.u-branch-chk:checked')].map(c => c.value);
+        const checked = [...document.querySelectorAll('.u-branch-chk:checked')].map(el => el.value);
         if (checked.length === 0) { alert('يرجى اختيار فرع واحد على الأقل للموظف!'); return; }
         selectedBranches = checked.join(', ');
     }
@@ -361,8 +300,9 @@ document.getElementById('form-user')?.addEventListener('submit', function(e) {
         role: document.getElementById('u-role').value,
         branch: selectedBranches
     };
-    usersDB = usersDB.filter(x => x.username !== u.username);
-    usersDB.push(u);
+    const existingIdx = usersDB.findIndex(x => x.username === u.username);
+    if (existingIdx > -1) usersDB[existingIdx] = u;
+    else usersDB.push(u);
     renderUsersTable();
     sendToServer({ action: "add_user", user: u });
     this.reset();
@@ -370,8 +310,7 @@ document.getElementById('form-user')?.addEventListener('submit', function(e) {
 });
 
 function deleteUser(username) {
-    if (username === 'admin') return;
-    if (confirm('هل أنت متأكد من حذف هذا الموظف نهائياً؟')) {
+    if (confirm('هل أنت متأكد من حذف حساب هذا الموظف نهائياً؟')) {
         usersDB = usersDB.filter(u => u.username !== username);
         renderUsersTable();
         sendToServer({ action: "delete_user", username: username });
@@ -381,7 +320,7 @@ function deleteUser(username) {
 function renderUsersTable() {
     const ub = document.getElementById('users-body'); if (!ub) return;
     ub.innerHTML = usersDB.map(u => {
-        const btn = u.username !== 'admin' ? '<button class="btn btn-danger" onclick="deleteUser('' + u.username + '')">حذف</button>' : '<span style="color:#64748b;">أساسي</span>';
+        const btn = u.username !== 'admin' ? '<button class="btn btn-danger" onclick="deleteUser(\'' + u.username + '\')">حذف</button>' : '-';
         return '<tr><td>' + u.name + '</td><td>' + u.username + '</td><td>' + u.password + '</td><td>' + (u.role === 'admin' ? 'مدير' : 'موظف') + '</td><td>' + u.branch + '</td><td>' + btn + '</td></tr>';
     }).join('');
 }
@@ -389,9 +328,10 @@ function renderUsersTable() {
 function renderCarsDirectory() {
     const q = (document.getElementById('car-dir-search')?.value || '').toLowerCase();
     const cb = document.getElementById('cars-dir-body'); if (!cb) return;
+    const userBranches = getUserAllowedBranches();
     cb.innerHTML = Object.keys(carsDB)
-        .filter(k => isBranchAllowed(currentUser, carsDB[k].branch) && (k.includes(q) || (carsDB[k].plate && carsDB[k].plate.toLowerCase().includes(q)) || (carsDB[k].type && carsDB[k].type.toLowerCase().includes(q))))
-        .map(k => '<tr><td>' + k + '</td><td>' + (carsDB[k].plate || '') + '</td><td>' + (carsDB[k].branch || '') + '</td><td>' + (carsDB[k].type || '-') + '</td><td>' + (carsDB[k].year || '') + '</td><td>' + (carsDB[k].chassis || '') + '</td><td>' + (carsDB[k].motor || '') + '</td></tr>')
+        .filter(k => (!userBranches || userBranches.includes(carsDB[k].branch)) && (k.includes(q) || (carsDB[k].plate && carsDB[k].plate.toLowerCase().includes(q))))
+        .map(k => '<tr><td>' + k + '</td><td>' + (carsDB[k].plate || '') + '</td><td>' + (carsDB[k].branch || '') + '</td><td>' + (carsDB[k].type || '') + '</td><td>' + (carsDB[k].year || '') + '</td><td>' + (carsDB[k].chassis || '') + '</td><td>' + (carsDB[k].motor || '') + '</td></tr>')
         .join('');
 }
 
@@ -401,10 +341,11 @@ function renderTable() {
     const f = document.getElementById('filter-from')?.value || '';
     const t = document.getElementById('filter-to')?.value || '';
     const isAdmin = currentUser && currentUser.role === 'admin';
+    const userBranches = getUserAllowedBranches();
     let o = 0, p = 0, l = 0;
 
     const rows = records.filter(r =>
-        isBranchAllowed(currentUser, r.branch) && (!b || r.branch === b) && (!f || r.date >= f) && (!t || r.date <= t) &&
+        (!userBranches || userBranches.includes(r.branch)) && (!b || r.branch === b) && (!f || r.date >= f) && (!t || r.date <= t) &&
         (String(r.car).toLowerCase().includes(s) || (r.plate && r.plate.toLowerCase().includes(s)) || (r.desc && r.desc.toLowerCase().includes(s)))
     );
 
@@ -412,9 +353,9 @@ function renderTable() {
     if (rb) {
         rb.innerHTML = rows.map(r => {
             o += (+r.oil || 0); p += (+r.parts || 0); l += (+r.labor || 0);
-            const printBtn = '<button class="btn btn-print" onclick="printMaintenanceOrder('' + r.id + '')">طباعة إذن</button>';
-            const adminBtns = isAdmin ? ' <button class="btn btn-edit" onclick="startEditRecord('' + r.id + '')">تعديل</button> <button class="btn btn-danger" onclick="deleteRecord('' + r.id + '')">حذف</button>' : '';
-            return '<tr><td>' + r.date + '</td><td><span class="badge">' + r.car + '</span></td><td>' + r.plate + '</td><td>' + (r.type || '-') + '</td><td>' + r.branch + '</td><td>' + r.km + '</td><td>' + r.desc + '</td><td>' + r.oil + '</td><td>' + r.parts + '</td><td>' + r.labor + '</td><td><b>' + ((+r.oil||0) + (+r.parts||0) + (+r.labor||0)) + '</b></td><td>' + (r.by || '') + '</td><td style="white-space:nowrap;">' + printBtn + adminBtns + '</td></tr>';
+            const printBtn = '<button class="btn btn-print" onclick="printVoucher(\'' + r.id + '\')">إذن</button>';
+            const adminBtns = isAdmin ? ' <button class="btn btn-edit" onclick="startEditRecord(\'' + r.id + '\')">تعديل</button> <button class="btn btn-danger" onclick="deleteRecord(\'' + r.id + '\')">حذف</button>' : '';
+            return '<tr><td>' + r.date + '</td><td><span class="badge">' + r.car + '</span></td><td>' + r.plate + '</td><td>' + r.type + '</td><td>' + r.branch + '</td><td>' + r.km + '</td><td>' + r.desc + '</td><td>' + r.oil + '</td><td>' + r.parts + '</td><td>' + r.labor + '</td><td><b>' + ((+r.oil||0) + (+r.parts||0) + (+r.labor||0)) + '</b></td><td>' + (r.by || '') + '</td><td>' + printBtn + adminBtns + '</td></tr>';
         }).join('');
     }
 
@@ -433,9 +374,10 @@ function checkOilAlerts() {
         const stats = document.querySelector('.stats-grid');
         if (stats) stats.parentNode.insertBefore(alertBox, stats.nextSibling);
     }
+    const userBranches = getUserAllowedBranches();
     const lastOil = {}, maxKm = {};
     records.forEach(r => {
-        if (!isBranchAllowed(currentUser, r.branch)) return;
+        if (userBranches && !userBranches.includes(r.branch)) return;
         const km = parseInt(r.km);
         if (!isNaN(km)) {
             if (!maxKm[r.car] || km > maxKm[r.car]) maxKm[r.car] = km;
@@ -452,9 +394,8 @@ function checkOilAlerts() {
 
 function exportToCSV() {
     const header = ["التاريخ","الكود","اللوحة","النوع","الفرع","العداد","البيان","زيوت","قطع غيار","مصنعية","الإجمالي"].join(",");
-    const lines = records.filter(r => isBranchAllowed(currentUser, r.branch)).map(r => [r.date, r.car, r.plate, r.type, r.branch, r.km, r.desc, r.oil, r.parts, r.labor, ((+r.oil||0) + (+r.parts||0) + (+r.labor||0))].map(v => '"' + v + '"').join(","));
-    const csv = "﻿" + [header, ...lines].join("
-");
+    const lines = records.map(r => [r.date, r.car, r.plate, r.type, r.branch, r.km, r.desc, r.oil, r.parts, r.labor, ((+r.oil||0) + (+r.parts||0) + (+r.labor||0))].map(v => '"' + v + '"').join(","));
+    const csv = "\uFEFF" + [header, ...lines].join("\n");
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.download = 'swat.csv'; a.click();
 }
 
