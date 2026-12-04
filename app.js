@@ -187,7 +187,7 @@ function renderUsersTable() {
         return '<tr><td>' + u.name + '</td><td>' + u.username + '</td><td>' + u.password + '</td><td>' + (u.role === 'admin' ? 'مدير' : 'موظف') + '</td><td>' + u.branch + '</td><td>' + btn + '</td></tr>';
     }).join('');
 }
-
+}
 function renderCarsDirectory() {
 function checkOilAlerts() {
     let alertBox = document.getElementById('oil-alerts-box');
@@ -223,3 +223,4 @@ function exportToCSV() {
 }
 
 if (sessionStorage.getItem('swat_user')) { currentUser = JSON.parse(sessionStorage.getItem('swat_user')); startApp(); syncOnline(); }
+}
