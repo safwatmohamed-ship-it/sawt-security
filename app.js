@@ -1,4 +1,4 @@
-var p1 = "https://" + "script" + "." + "google" + "." + "com";
+window.addEventListener('DOMContentLoaded', function() {
 var p2 = "/macros" + "/s/";
 var p3 = "AKfycbzhvcvXHO78nrc37EfYbX4BPWLVtsbIW6Oyzrqw-V20Pkt5k8gT9pTw0dNi3KXBrTkavQ/exec";
 var API_URL = p1 + p2 + p3;
@@ -258,3 +258,4 @@ function exportToCSV() {
 }
 
 if (sessionStorage.getItem('swat_user')) { currentUser = JSON.parse(sessionStorage.getItem('swat_user')); startApp(); syncOnline(); }
+  });  
