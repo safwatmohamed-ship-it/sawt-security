@@ -12,10 +12,11 @@
         .login-box { background: white; padding: 35px; border-radius: 16px; width: 380px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
         .login-box input { width: 100%; padding: 12px; margin-bottom: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; text-align: right; }
         header { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: white; padding: 18px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
-        .btn { padding: 8px 13px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; color: white; font-size: 0.85rem; }
+        .btn { padding: 9px 14px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; color: white; font-size: 0.85rem; transition: 0.2s; }
+        .btn:hover { opacity: 0.9; }
         .btn-primary { background: #2563eb; } .btn-warning { background: #f59e0b; } .btn-info { background: #0ea5e9; }
         .btn-purple { background: #8b5cf6; } .btn-dark { background: #334155; } .btn-success { background: #10b981; }
-        .btn-secondary { background: #64748b; } .btn-danger { background: #ef4444; padding: 5px 9px; } .btn-edit { background: #f59e0b; padding: 5px 9px; } .btn-print { background: #0d9488; padding: 5px 9px; }
+        .btn-secondary { background: #64748b; } .btn-danger { background: #ef4444; padding: 6px 10px; } .btn-edit { background: #f59e0b; padding: 6px 10px; } .btn-print { background: #0284c7; padding: 6px 10px; }
         .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
         .stat-card { background: white; padding: 15px; border-radius: 12px; border-right: 5px solid #2563eb; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
         .form-card { background: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; display: none; border-top: 4px solid #2563eb; box-shadow: 0 4px 10px rgba(0,0,0,0.08); }
@@ -23,13 +24,13 @@
         .form-group { display: flex; flex-direction: column; }
         .form-group label { font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; }
         .form-group input, .form-group select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
-        .branches-checkboxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; max-height: 160px; overflow-y: auto; border: 1px solid #cbd5e1; padding: 10px; border-radius: 8px; background: #f8fafc; }
-        .branches-checkboxes label { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; cursor: pointer; margin: 0; font-weight: normal; }
+        .branches-checklist { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; max-height: 150px; overflow-y: auto; border: 1px solid #cbd5e1; padding: 10px; border-radius: 8px; background: #f8fafc; }
+        .branches-checklist label { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; cursor: pointer; font-weight: normal; }
         .filters-bar { background: white; padding: 12px; border-radius: 12px; margin-bottom: 15px; display: flex; gap: 10px; flex-wrap: wrap; }
         .filters-bar input, .filters-bar select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; }
         .table-container { background: white; border-radius: 12px; overflow-x: auto; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
         table { width: 100%; border-collapse: collapse; text-align: right; }
-        th { background: #f8fafc; padding: 10px; border-bottom: 2px solid #e2e8f0; }
+        th { background: #f8fafc; padding: 10px; border-bottom: 2px solid #e2e8f0; white-space: nowrap; }
         td { padding: 10px; border-bottom: 1px solid #e2e8f0; font-size: 0.85rem; }
         .badge { background: #e0e7ff; color: #1e40af; padding: 3px 8px; border-radius: 4px; font-weight: bold; }
         .admin-only { display: none; }
@@ -65,7 +66,7 @@
             <button type="button" class="btn btn-primary" onclick="openPanel('add-form')">+ تسجيل صيانة</button>
             <button type="button" class="btn btn-dark" onclick="openPanel('cars-list-panel')">بيانات السيارات</button>
             <button type="button" class="btn btn-info" onclick="openPanel('monthly-report-panel')">التقرير الشهري</button>
-            <button type="button" class="btn btn-warning admin-only" onclick="openAddCarPanel()">+ سيارة</button>
+            <button type="button" class="btn btn-warning admin-only" onclick="openPanel('add-car-form')">+ سيارة</button>
             <button type="button" class="btn btn-info admin-only" onclick="openPanel('add-branch-form')">+ فرع</button>
             <button type="button" class="btn btn-purple admin-only" onclick="openPanel('users-panel')">الموظفين</button>
             <button type="button" class="btn btn-secondary" onclick="openPanel('change-pass-panel')">تغيير الباسورد</button>
@@ -103,22 +104,14 @@
         </form>
     </div>
 
-    <div class="form-card" id="cars-list-panel">
-        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
-            <h3 style="margin:0;">دليل سيارات شركة سوات</h3>
-            <button type="button" class="btn btn-secondary" onclick="closePanels()">إغلاق</button>
-        </div>
-        <input type="text" id="car-dir-search" placeholder="بحث بالكود أو اللوحة..." oninput="renderCarsDirectory()" style="padding:8px; margin-bottom:10px; width:260px;">
-        <div class="table-container" style="max-height:400px;"><table><thead><tr><th>الكود</th><th>اللوحة</th><th>الفرع</th><th>النوع</th><th>الموديل</th><th>الشاسيه</th><th>الموتور</th><th class="admin-only">تحكم</th></tr></thead><tbody id="cars-dir-body"></tbody></table></div>
-    </div>
-
     <div class="form-card" id="monthly-report-panel">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:10px;">
-            <h3 style="margin:0;">تقرير الصيانة الشهري حسب الفروع</h3>
-            <div style="display:flex; gap:8px; align-items:center;">
-                <label style="font-size:0.85rem; font-weight:600;">اختر الشهر:</label>
-                <input type="month" id="report-month" onchange="renderMonthlyReport()" style="padding:6px; border:1px solid #cbd5e1; border-radius:6px;">
-                <button type="button" class="btn btn-print" onclick="printMonthlyReport()">طباعة التقرير</button>
+            <h3 style="margin:0;">تقرير الصيانة الشهري</h3>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <label style="font-size:0.85rem; font-weight:bold;">الشهر:</label>
+                <input type="month" id="report-month" onchange="renderMonthlyReport()" style="padding:7px; border:1px solid #cbd5e1; border-radius:6px;">
+                <button type="button" class="btn btn-success" onclick="exportMonthlyCSV()">تصدير إكسل الشهري</button>
+                <button type="button" class="btn btn-primary" onclick="printMonthlyReport()">طباعة التقرير</button>
                 <button type="button" class="btn btn-secondary" onclick="closePanels()">إغلاق</button>
             </div>
         </div>
@@ -127,14 +120,21 @@
 
     <div class="form-card" id="change-pass-panel">
         <h3 style="margin-top:0;">تغيير كلمة المرور</h3>
-        <form id="form-change-pass">
-            <div class="form-grid" style="max-width:600px;">
-                <div class="form-group"><label>كلمة المرور الحالية *</label><input type="password" id="cp-old" required></div>
-                <div class="form-group"><label>كلمة المرور الجديدة *</label><input type="password" id="cp-new" required></div>
-                <div class="form-group"><label>تأكيد الجديدة *</label><input type="password" id="cp-confirm" required></div>
-            </div>
-            <div style="margin-top:12px;"><button type="submit" class="btn btn-success">تحديث كلمة المرور</button> <button type="button" class="btn btn-secondary" onclick="closePanels()">إلغاء</button></div>
+        <form id="form-change-pass" style="max-width:400px;">
+            <div class="form-group" style="margin-bottom:10px;"><label>كلمة المرور الحالية *</label><input type="password" id="cp-old" required></div>
+            <div class="form-group" style="margin-bottom:10px;"><label>كلمة المرور الجديدة *</label><input type="password" id="cp-new" required></div>
+            <button type="submit" class="btn btn-success">تحديث كلمة المرور</button>
+            <button type="button" class="btn btn-secondary" onclick="closePanels()">إلغاء</button>
         </form>
+    </div>
+
+    <div class="form-card" id="cars-list-panel">
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+            <h3 style="margin:0;">دليل سيارات شركة سوات</h3>
+            <button type="button" class="btn btn-secondary" onclick="closePanels()">إغلاق</button>
+        </div>
+        <input type="text" id="car-dir-search" placeholder="بحث بالكود أو اللوحة أو النوع..." oninput="renderCarsDirectory()" style="padding:8px; margin-bottom:10px; width:280px;">
+        <div class="table-container" style="max-height:420px;"><table><thead><tr><th>الكود</th><th>اللوحة</th><th>الفرع</th><th>النوع</th><th>الموديل</th><th>الشاسيه</th><th>الموتور</th><th class="admin-only">تحكم</th></tr></thead><tbody id="cars-dir-body"></tbody></table></div>
     </div>
 
     <div class="form-card" id="add-car-form">
@@ -145,7 +145,7 @@
                 <div class="form-group"><label>الكود *</label><input type="text" id="new-car-code" required></div>
                 <div class="form-group"><label>اللوحة *</label><input type="text" id="new-car-plate" required></div>
                 <div class="form-group"><label>الفرع *</label><select id="new-car-branch" class="branch-select"></select></div>
-                <div class="form-group"><label>النوع *</label><input type="text" id="new-car-type" required placeholder="مثال: دبابة TFR"></div>
+                <div class="form-group"><label>النوع *</label><input type="text" id="new-car-type" required placeholder="مثال: دبابة / جامبو / ملاكي"></div>
                 <div class="form-group"><label>الموديل</label><input type="text" id="new-car-year"></div>
                 <div class="form-group"><label>الشاسيه</label><input type="text" id="new-car-chassis"></div>
                 <div class="form-group"><label>الموتور</label><input type="text" id="new-car-motor"></div>
@@ -164,23 +164,25 @@
 
     <div class="form-card" id="users-panel">
         <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
-            <h3 style="margin:0;">إدارة الموظفين والصلاحيات</h3>
+            <h3 style="margin:0;">إدارة الموظفين</h3>
             <button type="button" class="btn btn-secondary" onclick="closePanels()">إغلاق</button>
         </div>
         <form id="form-user" style="margin-bottom:15px;">
-            <div class="form-grid">
+            <div class="form-grid" style="margin-bottom:10px;">
                 <div class="form-group"><label>الاسم *</label><input type="text" id="u-name" required></div>
-                <div class="form-group"><label>اسم المستخدم (اليوزر) *</label><input type="text" id="u-user" required></div>
+                <div class="form-group"><label>اليوزر *</label><input type="text" id="u-user" required></div>
                 <div class="form-group"><label>الباسورد *</label><input type="text" id="u-pass" required></div>
                 <div class="form-group"><label>الصلاحية</label><select id="u-role"><option value="user">موظف</option><option value="admin">مدير</option></select></div>
             </div>
-            <div class="form-group" style="margin-top:10px;">
-                <label>اختر الفروع المسموح بها للموظف (يمكن اختيار فرع أو فرعين أو أكثر):</label>
-                <div class="branches-checkboxes" id="u-branches-list"></div>
+            <div class="form-group">
+                <label>اختر الفروع المسموحة للموظف (يمكن اختيار فرعين أو أكثر):</label>
+                <div id="u-branches-list" class="branches-checklist"></div>
             </div>
-            <button type="submit" class="btn btn-purple" style="margin-top:10px;">إنشاء حساب الموظف</button>
+            <button type="submit" class="btn btn-purple" style="margin-top:10px;">إنشاء حساب</button>
         </form>
-        <table><thead><tr><th>الاسم</th><th>اليوزر</th><th>الباسورد</th><th>الصلاحية</th><th>الفروع المخصصة</th><th>تحكم</th></tr></thead><tbody id="users-body"></tbody></table>
+        <div class="table-container">
+            <table><thead><tr><th>الاسم</th><th>اليوزر</th><th>الباسورد</th><th>الصلاحية</th><th>الفروع المسموحة</th><th>تحكم</th></tr></thead><tbody id="users-body"></tbody></table>
+        </div>
     </div>
 
     <div class="filters-bar">
@@ -192,12 +194,12 @@
 
     <div class="table-container">
         <table>
-            <thead><tr><th>التاريخ</th><th>الكود</th><th>اللوحة</th><th>النوع</th><th>الفرع</th><th>العداد</th><th>البيان</th><th>زيوت</th><th>قطع غيار</th><th>مصنعية</th><th>الإجمالي</th><th>بواسطة</th><th>إجراءات</th></tr></thead>
+            <thead><tr><th>التاريخ</th><th>الكود</th><th>اللوحة</th><th>النوع</th><th>الفرع</th><th>العداد</th><th>البيان</th><th>زيوت</th><th>قطع غيار</th><th>مصنعية</th><th>الإجمالي</th><th>بواسطة</th><th>إذن</th><th class="admin-only">تحكم</th></tr></thead>
             <tbody id="records-body"></tbody>
         </table>
     </div>
 </div>
 
-<script src="app.js?v=40"></script>
+<script src="app.js?v=50"></script>
 </body>
 </html>

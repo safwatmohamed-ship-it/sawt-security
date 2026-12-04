@@ -7,59 +7,62 @@ let carsDB = {}, records = [], currentUser = null;
 let branchesDB = ["القاهرة ATM","القاهرة نقل اموال","المنصورة ATM","المنصورة نقل اموال","اسكندرية ATM","اسكندرية نقل اموال","اسيوط ATM","اسيوط نقل اموال","المعادي ATM","المعادي نقل اموال","المنيا ATM","المنيا نقل اموال","قنا ATM","قنا نقل اموال","الغردقة ATM","الغردقة نقل اموال","السويس ATM","السويس نقل اموال","اكتوبر"];
 let usersDB = [{ username: "admin", password: "123456", name: "مدير الأسطول", role: "admin", branch: "الكل" }];
 
+function getLocalJSON(k, def) { try { return JSON.parse(localStorage.getItem(k)) || def; } catch(e) { return def; } }
+function setLocalJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} }
+
 function normalizeDate(d) {
     if (!d) return "";
     let s = String(d).trim();
-    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.substring(0, 10);
-    if (s.includes('/')) {
-        let parts = s.split(' ')[0].split('/');
-        if (parts.length === 3) {
-            if (parts[2].length === 4) {
-                let p0 = parseInt(parts[0], 10), p1 = parseInt(parts[1], 10);
-                let m = p0 > 12 ? p1 : (p1 > 12 ? p0 : p1);
-                let day = p0 > 12 ? p0 : (p1 > 12 ? p1 : p0);
-                return parts[2] + '-' + String(m).padStart(2, '0') + '-' + String(day).padStart(2, '0');
-            }
-            if (parts[0].length === 4) {
-                return parts[0] + '-' + String(parts[1]).padStart(2, '0') + '-' + String(parts[2]).padStart(2, '0');
-            }
-        }
-    }
-    let dt = new Date(s);
+    if (s.includes('T')) s = s.split('T')[0];
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    const m1 = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+    if (m1) return m1[3] + '-' + m1[2].padStart(2,'0') + '-' + m1[1].padStart(2,'0');
+    const dt = new Date(s);
     if (!isNaN(dt.getTime())) {
-        return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+        const y = dt.getFullYear(), m = String(dt.getMonth()+1).padStart(2,'0'), day = String(dt.getDate()).padStart(2,'0');
+        return y + '-' + m + '-' + day;
     }
     return s;
 }
 
-function getLocalUsers() {
-    try { return JSON.parse(localStorage.getItem('swat_local_users') || '[]'); } catch(e) { return []; }
-}
-function saveLocalUsers(list) {
-    try { localStorage.setItem('swat_local_users', JSON.stringify(list)); } catch(e) {}
-}
-function getDeletedUsers() {
-    try { return JSON.parse(localStorage.getItem('swat_deleted_users') || '[]'); } catch(e) { return []; }
-}
-function addDeletedUser(u) {
-    let del = getDeletedUsers();
-    if (!del.includes(u)) { del.push(u); localStorage.setItem('swat_deleted_users', JSON.stringify(del)); }
+function normalizeCarObj(raw) {
+    if (!raw) return {};
+    return {
+        plate: raw.plate || raw.Plate || raw['اللوحة'] || '',
+        branch: raw.branch || raw.Branch || raw['الفرع'] || '',
+        type: raw.type || raw.Type || raw.model || raw.Model || raw.carType || raw['النوع'] || '',
+        year: raw.year || raw.Year || raw['الموديل'] || '',
+        chassis: raw.chassis || raw.Chassis || raw['الشاسيه'] || '',
+        motor: raw.motor || raw.Motor || raw['الموتور'] || ''
+    };
 }
 
-function getLocalCars() {
-    try { return JSON.parse(localStorage.getItem('swat_local_cars') || '{}'); } catch(e) { return {}; }
-}
-function saveLocalCar(code, carObj) {
-    let lc = getLocalCars();
-    lc[code] = carObj;
-    try { localStorage.setItem('swat_local_cars', JSON.stringify(lc)); } catch(e) {}
-}
-function getDeletedCars() {
-    try { return JSON.parse(localStorage.getItem('swat_deleted_cars') || '[]'); } catch(e) { return []; }
-}
-function addDeletedCar(code) {
-    let del = getDeletedCars();
-    if (!del.includes(code)) { del.push(code); localStorage.setItem('swat_deleted_cars', JSON.stringify(del)); }
+function getAllUsers() {
+    const localUsers = getLocalJSON('swat_users_backup', []);
+    const deletedUsers = getLocalJSON('swat_deleted_users', []);
+    const map = {};
+    usersDB.forEach(u => {
+        const uname = String(u.username || u.user || u.name || '').trim();
+        if (uname && !deletedUsers.includes(uname.toLowerCase())) {
+            map[uname.toLowerCase()] = {
+                name: u.name || uname,
+                username: uname,
+                password: String(u.password || u.pass || '').trim(),
+                role: u.role || 'user',
+                branch: u.branch || 'الكل'
+            };
+        }
+    });
+    localUsers.forEach(u => {
+        const uname = String(u.username || '').trim();
+        if (uname && !deletedUsers.includes(uname.toLowerCase())) {
+            map[uname.toLowerCase()] = u;
+        }
+    });
+    if (!map['admin']) {
+        map['admin'] = { username: "admin", password: "123456", name: "مدير الأسطول", role: "admin", branch: "الكل" };
+    }
+    return Object.values(map);
 }
 
 function getUserAllowedBranches(user) {
@@ -68,59 +71,24 @@ function getUserAllowedBranches(user) {
     return String(user.branch).split(',').map(s => s.trim()).filter(Boolean);
 }
 
-function normalizeUserObj(raw) {
-    if (!raw) return null;
-    const uname = String(raw.username || raw.user || raw['اسم المستخدم'] || '').trim();
-    const pass = String(raw.password || raw.pass || raw['كلمة المرور'] || '').trim();
-    const name = String(raw.name || raw['الاسم'] || uname).trim();
-    const role = String(raw.role || raw['الصلاحية'] || 'user').trim();
-    const branch = raw.branch || raw['الفرع'] || 'الكل';
-    if (!uname) return null;
-    return { username: uname, password: pass, name: name, role: role, branch: branch };
-}
-
-function mergeUsers(serverUsers) {
-    const deleted = getDeletedUsers().map(x => x.toLowerCase());
-    const map = {};
-    map['admin'] = { username: "admin", password: "123456", name: "مدير الأسطول", role: "admin", branch: "الكل" };
-    if (Array.isArray(serverUsers)) {
-        serverUsers.forEach(raw => {
-            const u = normalizeUserObj(raw);
-            if (u && !deleted.includes(u.username.toLowerCase())) {
-                map[u.username.toLowerCase()] = u;
-            }
-        });
-    }
-    getLocalUsers().forEach(raw => {
-        const u = normalizeUserObj(raw);
-        if (u && !deleted.includes(u.username.toLowerCase())) {
-            map[u.username.toLowerCase()] = u;
-        }
-    });
-    const localPass = localStorage.getItem('swat_admin_pass');
-    if (localPass && map['admin']) map['admin'].password = localPass;
-    usersDB = Object.values(map);
+function isBranchAllowed(user, branchName) {
+    const allowed = getUserAllowedBranches(user);
+    if (!allowed) return true;
+    return allowed.includes(branchName);
 }
 
 async function doLogin() {
     const u = document.getElementById('login-user').value.trim().toLowerCase();
     const p = document.getElementById('login-pass').value.trim();
     const msg = document.getElementById('login-msg');
-    mergeUsers([]);
-    const quickFound = usersDB.find(x => x.username.toLowerCase() === u && x.password === p);
-    if (quickFound) {
-        currentUser = quickFound;
-        sessionStorage.setItem('swat_user', JSON.stringify(quickFound));
-        startApp();
-        syncOnline();
-        return;
-    }
-    msg.innerText = "جاري التحقق من السيرفر...";
+    msg.innerText = "جاري التحقق...";
     await syncOnline();
-    const found = usersDB.find(x => x.username.toLowerCase() === u && x.password === p);
+    const all = getAllUsers();
+    const found = all.find(x => String(x.username).trim().toLowerCase() === u && String(x.password).trim() === p);
     if (found) {
         currentUser = found;
         sessionStorage.setItem('swat_user', JSON.stringify(found));
+        msg.innerText = "";
         startApp();
     } else {
         msg.innerText = "خطأ في اسم المستخدم أو كلمة المرور!";
@@ -133,52 +101,41 @@ async function syncOnline() {
     try {
         const res = await fetch(API_URL);
         const data = await res.json();
+        const deletedRecs = getLocalJSON('swat_deleted_records', []);
         if (data.records) {
-            records = data.records.map(r => {
-                r.date = normalizeDate(r.date);
-                return r;
-            });
+            records = data.records
+                .filter(r => !deletedRecs.includes(String(r.id)))
+                .map(r => Object.assign({}, r, { date: normalizeDate(r.date) }));
         }
-        const deletedCars = getDeletedCars();
-        const localCars = getLocalCars();
+        const localCars = getLocalJSON('swat_cars_backup', {});
+        const deletedCars = getLocalJSON('swat_deleted_cars', []);
         if (data.extraCars) {
-            Object.keys(data.extraCars).forEach(code => {
-                if (deletedCars.includes(String(code))) return;
-                const sc = data.extraCars[code];
-                const lc = localCars[code];
-                carsDB[code] = {
-                    plate: sc.plate || (lc && lc.plate) || '',
-                    branch: sc.branch || (lc && lc.branch) || '',
-                    type: sc.type || sc.model || sc.carType || (lc && lc.type) || '',
-                    year: sc.year || (lc && lc.year) || '',
-                    chassis: sc.chassis || (lc && lc.chassis) || '',
-                    motor: sc.motor || (lc && lc.motor) || ''
-                };
+            Object.keys(data.extraCars).forEach(k => {
+                if (!deletedCars.includes(String(k))) {
+                    const norm = normalizeCarObj(data.extraCars[k]);
+                    if (localCars[k]) {
+                        carsDB[k] = Object.assign({}, norm, localCars[k], { type: localCars[k].type || norm.type });
+                    } else {
+                        carsDB[k] = norm;
+                    }
+                }
             });
         }
-        Object.keys(localCars).forEach(code => {
-            if (deletedCars.includes(String(code))) return;
-            if (!carsDB[code]) {
-                carsDB[code] = localCars[code];
-            } else if (!carsDB[code].type && localCars[code].type) {
-                carsDB[code].type = localCars[code].type;
+        Object.keys(localCars).forEach(k => {
+            if (!deletedCars.includes(String(k))) {
+                carsDB[k] = Object.assign({}, carsDB[k] || {}, localCars[k]);
             }
         });
-        if (data.extraBranches) {
-            data.extraBranches.forEach(b => { if (!branchesDB.includes(b)) branchesDB.push(b); });
-        }
-        mergeUsers(data.users || []);
+        if (data.extraBranches) data.extraBranches.forEach(b => { if (!branchesDB.includes(b)) branchesDB.push(b); });
+        if (data.users && data.users.length) usersDB = data.users;
         if (st) st.innerText = "متصل أونلاين ✓ (" + Object.keys(carsDB).length + " سيارة)";
         updateBranchesUI(); renderTable(); renderCarsDirectory(); renderUsersTable(); checkOilAlerts();
-    } catch (e) {
-        mergeUsers([]);
-        if (st) st.innerText = "خطأ في الاتصال بالسيرفر";
-    }
+    } catch (e) { if (st) st.innerText = "خطأ في الاتصال بالسيرفر"; }
 }
 
 async function sendToServer(payload) {
     await fetch(API_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-    setTimeout(syncOnline, 1500);
+    setTimeout(syncOnline, 1800);
 }
 
 function startApp() {
@@ -192,9 +149,11 @@ function startApp() {
     }
     const isAdmin = currentUser && currentUser.role === 'admin';
     const allowed = getUserAllowedBranches(currentUser);
-    const bLabel = allowed ? ' — ' + allowed.join('، ') : '';
+    const bLabel = allowed ? ' — ' + allowed.join(' / ') : '';
     document.getElementById('user-badge').innerText = currentUser.name + bLabel;
-    document.querySelectorAll('.admin-only').forEach(el => el.style.display = isAdmin ? 'inline-block' : 'none');
+    document.querySelectorAll('.admin-only').forEach(el => {
+        el.style.display = isAdmin ? (el.tagName === 'TH' || el.tagName === 'TD' ? 'table-cell' : 'inline-block') : 'none';
+    });
     updateBranchesUI(); renderTable(); renderCarsDirectory(); renderUsersTable();
 }
 
@@ -207,13 +166,7 @@ function openPanel(id) {
     });
     if (id === 'monthly-report-panel') renderMonthlyReport();
     if (id === 'users-panel') renderUsersTable();
-}
-
-function openAddCarPanel() {
-    document.getElementById('form-car').reset();
-    document.getElementById('edit-car-old-code').value = "";
-    document.getElementById('car-form-title').innerText = "إضافة سيارة جديدة";
-    openPanel('add-car-form');
+    if (id === 'cars-list-panel') renderCarsDirectory();
 }
 
 function closePanels() {
@@ -230,30 +183,27 @@ function closePanels() {
 
 function updateBranchesUI() {
     const allowed = getUserAllowedBranches(currentUser);
-    const listToUse = allowed ? allowed : branchesDB;
-    const opts = listToUse.map(b => '<option value="' + b + '">' + b + '</option>').join('');
+    const visibleBranches = allowed || branchesDB;
+    const opts = visibleBranches.map(b => '<option value="' + b + '">' + b + '</option>').join('');
     document.querySelectorAll('.branch-select').forEach(s => s.innerHTML = opts);
     const fb = document.getElementById('filter-branch');
     if (fb) fb.innerHTML = (allowed && allowed.length === 1) ? opts : '<option value="">كل الفروع المسموحة</option>' + opts;
     
     const ubl = document.getElementById('u-branches-list');
     if (ubl) {
-        ubl.innerHTML = '<label style="font-weight:bold; color:#1e3a8a;"><input type="checkbox" value="الكل" onchange="toggleAllUserBranches(this)"> كل الفروع (صلاحية شاملة)</label>' +
-            branchesDB.map(b => '<label><input type="checkbox" class="u-branch-cb" value="' + b + '"> ' + b + '</label>').join('');
+        ubl.innerHTML = '<label><input type="checkbox" value="الكل" onchange="toggleAllBranches(this)"> <b>كل الفروع</b></label>' +
+            branchesDB.map(b => '<label><input type="checkbox" name="u-br-chk" value="' + b + '"> ' + b + '</label>').join('');
     }
 }
 
-function toggleAllUserBranches(allCb) {
-    document.querySelectorAll('.u-branch-cb').forEach(cb => {
-        cb.checked = false;
-        cb.disabled = allCb.checked;
-    });
+function toggleAllBranches(cb) {
+    document.querySelectorAll('input[name="u-br-chk"]').forEach(x => { x.checked = false; x.disabled = cb.checked; });
 }
 
 document.getElementById('in-car')?.addEventListener('input', function() {
     const c = carsDB[this.value.trim()];
     document.getElementById('in-plate').value = c ? c.plate : 'غير مسجل';
-    document.getElementById('in-model').value = c ? ((c.type || '') + (c.year ? ' (' + c.year + ')' : '')) : 'غير مسجل';
+    document.getElementById('in-model').value = c ? (c.type + (c.year ? ' (' + c.year + ')' : '')) : 'غير مسجل';
     if (c && branchesDB.includes(c.branch)) {
         const inB = document.getElementById('in-branch');
         if (inB && [...inB.options].some(o => o.value === c.branch)) inB.value = c.branch;
@@ -266,13 +216,12 @@ document.getElementById('form-maint')?.addEventListener('submit', function(e) {
     const code = document.getElementById('in-car').value.trim();
     const c = carsDB[code] || { plate: 'غير مسجل', type: '-' };
     const selectedBranch = document.getElementById('in-branch').value;
-    const allowed = getUserAllowedBranches(currentUser);
-    if (allowed && !allowed.includes(selectedBranch)) {
-        alert('غير مسموح لك بتسجيل صيانة لفرع خارج صلاحياتك!'); return;
+    if (!isBranchAllowed(currentUser, selectedBranch)) {
+        alert('غير مسموح لك بتسجيل صيانة لهذا الفرع!'); return;
     }
     const rec = {
-        id: editId || Date.now(), car: code, plate: c.plate, type: c.type || '-', branch: selectedBranch,
-        date: normalizeDate(document.getElementById('in-date').value), oil: +document.getElementById('in-oil').value || 0,
+        id: editId || Date.now(), car: code, plate: c.plate, type: c.type, branch: selectedBranch,
+        date: document.getElementById('in-date').value, oil: +document.getElementById('in-oil').value || 0,
         parts: +document.getElementById('in-parts').value || 0, labor: +document.getElementById('in-labor').value || 0,
         km: document.getElementById('in-km').value || '-', desc: document.getElementById('in-desc').value, by: currentUser.name
     };
@@ -307,127 +256,50 @@ function startEditRecord(id) {
 
 function deleteRecord(id) {
     if (confirm('هل أنت متأكد من حذف هذه الصيانة نهائياً؟')) {
+        const del = getLocalJSON('swat_deleted_records', []);
+        del.push(String(id));
+        setLocalJSON('swat_deleted_records', del);
         records = records.filter(r => String(r.id) !== String(id));
         renderTable(); checkOilAlerts(); sendToServer({ action: "delete_record", id: id });
     }
 }
-
-function printWorkOrder(id) {
-    const r = records.find(x => String(x.id) === String(id));
-    if (!r) return;
-    const total = (+r.oil || 0) + (+r.parts || 0) + (+r.labor || 0);
-    const w = window.open('', '_blank', 'width=800,height=700');
-    w.document.write('<html lang="ar" dir="rtl"><head><title>إذن صيانة - ' + r.car + '</title><style>body{font-family:Tahoma,sans-serif;padding:30px;color:#1e293b}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #94a3b8;padding:10px;text-align:right}th{background:#f1f5f9}.header{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #1e3a8a;padding-bottom:15px}.sigs{display:flex;justify-content:space-between;margin-top:60px;text-align:center}</style></head><body>');
-    w.document.write('<div class="header"><div><h2 style="margin:0;color:#1e3a8a">شركة سوات للأمن والحراسة ونقل الأموال</h2><p style="margin:5px 0 0">إذن صيانة وتشغيل سيارة</p></div><img src="logo.png" style="height:65px" onerror="this.style.display=\'none\'"></div>');
-    w.document.write('<table><tr><th>رقم الإذن</th><td>' + r.id + '</td><th>تاريخ الصيانة</th><td>' + r.date + '</td></tr><tr><th>كود السيارة</th><td><b>' + r.car + '</b></td><th>رقم اللوحة</th><td><b>' + r.plate + '</b></td></tr><tr><th>النوع والموديل</th><td>' + r.type + '</td><th>الفرع التابع له</th><td>' + r.branch + '</td></tr><tr><th>قراءة العداد</th><td>' + r.km + ' كم</td><th>مسؤول التسجيل</th><td>' + (r.by || '-') + '</td></tr></table>');
-    w.document.write('<h3>بيان الأعمال والتكلفة</h3><table><thead><tr><th>بيان الصيانة والأعمال المنفذة</th><th>الزيوت والفلاتر</th><th>قطع الغيار</th><th>المصنعية</th><th>الإجمالي</th></tr></thead><tbody><tr><td>' + r.desc + '</td><td>' + r.oil + ' ج.م</td><td>' + r.parts + ' ج.م</td><td>' + r.labor + ' ج.م</td><td><b>' + total + ' ج.م</b></td></tr></tbody></table>');
-    w.document.write('<div class="sigs"><div><b>توقيع السائق / المستلم</b><br><br>.........................</div><div><b>اعتماد مشرف الصيانة</b><br><br>.........................</div><div><b>اعتماد مدير الأسطول</b><br><br>.........................</div></div>');
-    w.document.write('<script>window.onload=function(){window.print();}</script></body></html>');
-    w.document.close();
-}
-
-function renderMonthlyReport() {
-    const m = document.getElementById('report-month').value;
-    const container = document.getElementById('monthly-report-content');
-    if (!m || !container) return;
-    const allowed = getUserAllowedBranches(currentUser);
-    const filtered = records.filter(r => {
-        const dNorm = normalizeDate(r.date);
-        return dNorm.startsWith(m) && (!allowed || allowed.includes(r.branch));
-    });
-    const byBranch = {};
-    let gOil = 0, gParts = 0, gLabor = 0, gCount = 0;
-    filtered.forEach(r => {
-        const b = r.branch || 'غير محدد';
-        if (!byBranch[b]) byBranch[b] = { count: 0, oil: 0, parts: 0, labor: 0 };
-        byBranch[b].count++;
-        byBranch[b].oil += (+r.oil || 0);
-        byBranch[b].parts += (+r.parts || 0);
-        byBranch[b].labor += (+r.labor || 0);
-        gCount++; gOil += (+r.oil || 0); gParts += (+r.parts || 0); gLabor += (+r.labor || 0);
-    });
-    if (gCount === 0) {
-        container.innerHTML = '<div style="padding:15px; background:#fefce8; border:1px solid #facc15; border-radius:8px; color:#854d0e;">لا توجد حركات صيانة مسجلة في شهر <b>' + m + '</b>. (تأكد من اختيار الشهر الصحيح الذي سُجلت فيه الحركات في الجدول).</div>';
-        return;
-    }
-    let html = '<table><thead><tr><th>الفرع</th><th>عدد الحركات</th><th>زيوت وفلاتر</th><th>قطع غيار</th><th>مصنعية</th><th>إجمالي الفرع</th></tr></thead><tbody>';
-    Object.keys(byBranch).forEach(b => {
-        const x = byBranch[b];
-        html += '<tr><td><b>' + b + '</b></td><td>' + x.count + '</td><td>' + x.oil + ' ج.م</td><td>' + x.parts + ' ج.م</td><td>' + x.labor + ' ج.م</td><td><b>' + (x.oil + x.parts + x.labor) + ' ج.م</b></td></tr>';
-    });
-    html += '<tr style="background:#e2e8f0;font-weight:bold"><td>الإجمالي العام للشهر (' + m + ')</td><td>' + gCount + '</td><td>' + gOil + ' ج.م</td><td>' + gParts + ' ج.م</td><td>' + gLabor + ' ج.م</td><td>' + (gOil + gParts + gLabor) + ' ج.م</td></tr></tbody></table>';
-    
-    html += '<h4 style="margin:18px 0 8px;">تفاصيل حركات شهر ' + m + ' (' + gCount + ' حركة):</h4>';
-    html += '<table><thead><tr><th>التاريخ</th><th>الكود</th><th>اللوحة</th><th>الفرع</th><th>البيان</th><th>زيوت</th><th>قطع غيار</th><th>مصنعية</th><th>الإجمالي</th></tr></thead><tbody>';
-    filtered.forEach(r => {
-        const tot = (+r.oil || 0) + (+r.parts || 0) + (+r.labor || 0);
-        html += '<tr><td>' + normalizeDate(r.date) + '</td><td>' + r.car + '</td><td>' + r.plate + '</td><td>' + r.branch + '</td><td>' + r.desc + '</td><td>' + r.oil + '</td><td>' + r.parts + '</td><td>' + r.labor + '</td><td><b>' + tot + ' ج.م</b></td></tr>';
-    });
-    html += '</tbody></table>';
-    container.innerHTML = html;
-}
-
-function printMonthlyReport() {
-    const m = document.getElementById('report-month').value;
-    const content = document.getElementById('monthly-report-content').innerHTML;
-    const w = window.open('', '_blank', 'width=900,height=700');
-    w.document.write('<html lang="ar" dir="rtl"><head><title>تقرير صيانة شهر ' + m + '</title><style>body{font-family:Tahoma,sans-serif;padding:25px}table{width:100%;border-collapse:collapse;margin-top:15px}th,td{border:1px solid #94a3b8;padding:8px;text-align:right;font-size:13px}th{background:#f1f5f9}</style></head><body><h2>شركة سوات — تقرير الصيانة الشهري (' + m + ')</h2>' + content + '<script>window.onload=function(){window.print();}</script></body></html>');
-    w.document.close();
-}
-
-document.getElementById('form-change-pass')?.addEventListener('submit', function(e) {
-    e.preventDefault();
-    const oldP = document.getElementById('cp-old').value.trim();
-    const newP = document.getElementById('cp-new').value.trim();
-    const confP = document.getElementById('cp-confirm').value.trim();
-    if (oldP !== String(currentUser.password).trim()) { alert('كلمة المرور الحالية غير صحيحة!'); return; }
-    if (newP !== confP) { alert('كلمة المرور الجديدة وتأكيدها غير متطابقين!'); return; }
-    currentUser.password = newP;
-    sessionStorage.setItem('swat_user', JSON.stringify(currentUser));
-    if (currentUser.username === 'admin') {
-        localStorage.setItem('swat_admin_pass', newP);
-    } else {
-        let lu = getLocalUsers().filter(u => u.username.toLowerCase() !== currentUser.username.toLowerCase());
-        lu.push(currentUser);
-        saveLocalUsers(lu);
-    }
-    const idx = usersDB.findIndex(u => u.username.toLowerCase() === currentUser.username.toLowerCase());
-    if (idx > -1) usersDB[idx].password = newP;
-    sendToServer({ action: "change_password", username: currentUser.username, password: newP });
-    alert('تم تحديث كلمة المرور بنجاح!');
-    this.reset();
-    closePanels();
-});
 
 document.getElementById('form-car')?.addEventListener('submit', function(e) {
     e.preventDefault();
     const oldCode = document.getElementById('edit-car-old-code').value.trim();
     const code = document.getElementById('new-car-code').value.trim();
     const car = {
-        plate: document.getElementById('new-car-plate').value, branch: document.getElementById('new-car-branch').value,
-        type: document.getElementById('new-car-type').value, year: document.getElementById('new-car-year').value,
-        chassis: document.getElementById('new-car-chassis').value, motor: document.getElementById('new-car-motor').value
+        plate: document.getElementById('new-car-plate').value.trim(),
+        branch: document.getElementById('new-car-branch').value,
+        type: document.getElementById('new-car-type').value.trim(),
+        year: document.getElementById('new-car-year').value.trim(),
+        chassis: document.getElementById('new-car-chassis').value.trim(),
+        motor: document.getElementById('new-car-motor').value.trim()
     };
+    const localCars = getLocalJSON('swat_cars_backup', {});
     if (oldCode && oldCode !== code) {
         delete carsDB[oldCode];
-        addDeletedCar(oldCode);
+        delete localCars[oldCode];
         sendToServer({ action: "delete_car", code: oldCode });
     }
     carsDB[code] = car;
-    saveLocalCar(code, car);
+    localCars[code] = car;
+    setLocalJSON('swat_cars_backup', localCars);
     sendToServer({ action: "add_car", code: code, car: car });
-    closePanels(); renderCarsDirectory();
+    closePanels();
+    renderCarsDirectory();
+    document.getElementById('cars-list-panel').style.display = 'block';
 });
 
 function startEditCar(code) {
     const c = carsDB[code];
     if (!c) return;
+    closePanels();
     document.getElementById('add-car-form').style.display = 'block';
-    document.getElementById('car-form-title').innerText = "تعديل بيانات السيارة (" + code + ")";
     document.getElementById('edit-car-old-code').value = code;
     document.getElementById('new-car-code').value = code;
     document.getElementById('new-car-plate').value = c.plate || '';
-    document.getElementById('new-car-branch').value = c.branch || '';
+    if (c.branch) document.getElementById('new-car-branch').value = c.branch;
     document.getElementById('new-car-type').value = c.type || '';
     document.getElementById('new-car-year').value = c.year || '';
     document.getElementById('new-car-chassis').value = c.chassis || '';
@@ -436,12 +308,16 @@ function startEditCar(code) {
 }
 
 function deleteCar(code) {
-    if (confirm('هل أنت متأكد من حذف السيارة كود (' + code + ') نهائياً من الدليل؟')) {
+    if (confirm('هل أنت متأكد من حذف السيارة كود (' + code + ') نهائياً؟')) {
         delete carsDB[code];
-        addDeletedCar(String(code));
-        let lc = getLocalCars(); delete lc[code]; localStorage.setItem('swat_local_cars', JSON.stringify(lc));
-        renderCarsDirectory();
+        const localCars = getLocalJSON('swat_cars_backup', {});
+        delete localCars[code];
+        setLocalJSON('swat_cars_backup', localCars);
+        const delCars = getLocalJSON('swat_deleted_cars', []);
+        if (!delCars.includes(String(code))) delCars.push(String(code));
+        setLocalJSON('swat_deleted_cars', delCars);
         sendToServer({ action: "delete_car", code: code });
+        renderCarsDirectory();
     }
 }
 
@@ -454,60 +330,77 @@ document.getElementById('form-branch')?.addEventListener('submit', function(e) {
 
 document.getElementById('form-user')?.addEventListener('submit', function(e) {
     e.preventDefault();
-    const allCb = document.querySelector('#u-branches-list input[value="الكل"]');
-    let chosenBranches = "الكل";
-    if (!allCb || !allCb.checked) {
-        const checked = [...document.querySelectorAll('.u-branch-cb:checked')].map(cb => cb.value);
+    const allChk = document.querySelector('#u-branches-list input[value="الكل"]');
+    let selectedBranches = "الكل";
+    if (!allChk || !allChk.checked) {
+        const checked = [...document.querySelectorAll('input[name="u-br-chk"]:checked')].map(x => x.value);
         if (checked.length === 0) { alert('يرجى اختيار فرع واحد على الأقل للموظف!'); return; }
-        chosenBranches = checked.join(', ');
+        selectedBranches = checked.join(', ');
     }
     const uname = document.getElementById('u-user').value.trim();
-    if (!uname) return;
     const u = {
         name: document.getElementById('u-name').value.trim(),
         username: uname,
         password: document.getElementById('u-pass').value.trim(),
         role: document.getElementById('u-role').value,
-        branch: chosenBranches
+        branch: selectedBranches
     };
-    let del = getDeletedUsers().filter(x => x.toLowerCase() !== uname.toLowerCase());
-    localStorage.setItem('swat_deleted_users', JSON.stringify(del));
-    
-    let lu = getLocalUsers().filter(x => x.username.toLowerCase() !== uname.toLowerCase());
-    lu.push(u);
-    saveLocalUsers(lu);
+    const localUsers = getLocalJSON('swat_users_backup', []);
+    const idx = localUsers.findIndex(x => String(x.username).toLowerCase() === uname.toLowerCase());
+    if (idx > -1) localUsers[idx] = u; else localUsers.push(u);
+    setLocalJSON('swat_users_backup', localUsers);
 
-    const existingIdx = usersDB.findIndex(x => x.username.toLowerCase() === uname.toLowerCase());
-    if (existingIdx > -1) usersDB[existingIdx] = u;
-    else usersDB.push(u);
+    const delUsers = getLocalJSON('swat_deleted_users', []).filter(x => x !== uname.toLowerCase());
+    setLocalJSON('swat_deleted_users', delUsers);
+
+    const srvIdx = usersDB.findIndex(x => String(x.username || x.user || '').toLowerCase() === uname.toLowerCase());
+    if (srvIdx > -1) usersDB[srvIdx] = u; else usersDB.push(u);
 
     renderUsersTable();
     sendToServer({ action: "add_user", user: u });
     this.reset();
-    document.querySelectorAll('.u-branch-cb').forEach(cb => cb.disabled = false);
+    updateBranchesUI();
 });
 
 function deleteUser(username) {
-    if (!username || username.toLowerCase() === 'admin') return;
-    if (confirm('هل أنت متأكد من حذف الموظف (' + username + ') نهائياً؟')) {
-        addDeletedUser(username);
-        let lu = getLocalUsers().filter(u => u.username.toLowerCase() !== username.toLowerCase());
-        saveLocalUsers(lu);
-        usersDB = usersDB.filter(u => u.username.toLowerCase() !== username.toLowerCase());
+    if (confirm('هل أنت متأكد من حذف هذا الموظف؟')) {
+        const target = String(username).trim().toLowerCase();
+        const delUsers = getLocalJSON('swat_deleted_users', []);
+        if (!delUsers.includes(target)) delUsers.push(target);
+        setLocalJSON('swat_deleted_users', delUsers);
+
+        const localUsers = getLocalJSON('swat_users_backup', []).filter(u => String(u.username).trim().toLowerCase() !== target);
+        setLocalJSON('swat_users_backup', localUsers);
+
+        usersDB = usersDB.filter(u => String(u.username || u.user || '').trim().toLowerCase() !== target);
         renderUsersTable();
         sendToServer({ action: "delete_user", username: username });
     }
 }
 
+document.getElementById('form-change-pass')?.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const oldP = document.getElementById('cp-old').value.trim();
+    const newP = document.getElementById('cp-new').value.trim();
+    if (oldP !== String(currentUser.password).trim()) { alert('كلمة المرور الحالية غير صحيحة!'); return; }
+    currentUser.password = newP;
+    sessionStorage.setItem('swat_user', JSON.stringify(currentUser));
+    const localUsers = getLocalJSON('swat_users_backup', []);
+    const idx = localUsers.findIndex(u => String(u.username).toLowerCase() === String(currentUser.username).toLowerCase());
+    if (idx > -1) localUsers[idx].password = newP; else localUsers.push(currentUser);
+    setLocalJSON('swat_users_backup', localUsers);
+    sendToServer({ action: "change_password", username: currentUser.username, password: newP });
+    alert('تم تغيير كلمة المرور بنجاح!');
+    this.reset(); closePanels();
+});
+
 function renderUsersTable() {
     const ub = document.getElementById('users-body'); if (!ub) return;
-    ub.innerHTML = usersDB.map(u => {
+    const all = getAllUsers();
+    ub.innerHTML = all.map(u => {
         const isMainAdmin = String(u.username).trim().toLowerCase() === 'admin';
-        const btn = !isMainAdmin
-            ? '<button type="button" class="btn btn-danger" onclick="deleteUser(\'' + String(u.username).replace(/'/g, '') + '\')">حذف</button>'
-            : '<span style="color:#64748b;font-size:0.8rem;">مدير رئيسي</span>';
-        const bText = Array.isArray(u.branch) ? u.branch.join('، ') : u.branch;
-        return '<tr><td>' + u.name + '</td><td><b>' + u.username + '</b></td><td>' + u.password + '</td><td>' + (u.role === 'admin' ? 'مدير' : 'موظف') + '</td><td>' + bText + '</td><td>' + btn + '</td></tr>';
+        const btn = !isMainAdmin ? '<button type="button" class="btn btn-danger" onclick="deleteUser('' + u.username + '')">حذف</button>' : '<span style="color:#64748b;">المدير الرئيسي</span>';
+        return '<tr><td>' + u.name + '</td><td><b>' + u.username + '</b></td><td>' + u.password + '</td><td>' + (u.role === 'admin' ? 'مدير' : 'موظف') + '</td><td>' + u.branch + '</td><td>' + btn + '</td></tr>';
     }).join('');
 }
 
@@ -515,11 +408,10 @@ function renderCarsDirectory() {
     const q = (document.getElementById('car-dir-search')?.value || '').toLowerCase();
     const cb = document.getElementById('cars-dir-body'); if (!cb) return;
     const isAdmin = currentUser && currentUser.role === 'admin';
-    const allowed = getUserAllowedBranches(currentUser);
     cb.innerHTML = Object.keys(carsDB)
-        .filter(k => (!allowed || allowed.includes(carsDB[k].branch)) && (k.includes(q) || (carsDB[k].plate && carsDB[k].plate.toLowerCase().includes(q))))
+        .filter(k => isBranchAllowed(currentUser, carsDB[k].branch) && (k.includes(q) || (carsDB[k].plate && carsDB[k].plate.toLowerCase().includes(q)) || (carsDB[k].type && carsDB[k].type.toLowerCase().includes(q))))
         .map(k => {
-            const ctrl = isAdmin ? '<td><button type="button" class="btn btn-edit" onclick="startEditCar(\'' + k + '\')">تعديل</button> <button type="button" class="btn btn-danger" onclick="deleteCar(\'' + k + '\')">حذف</button></td>' : '';
+            const ctrl = isAdmin ? '<td><button type="button" class="btn btn-edit" onclick="startEditCar('' + k + '')">تعديل</button> <button type="button" class="btn btn-danger" onclick="deleteCar('' + k + '')">حذف</button></td>' : '';
             return '<tr><td><b>' + k + '</b></td><td>' + (carsDB[k].plate || '') + '</td><td>' + (carsDB[k].branch || '') + '</td><td>' + (carsDB[k].type || '') + '</td><td>' + (carsDB[k].year || '') + '</td><td>' + (carsDB[k].chassis || '') + '</td><td>' + (carsDB[k].motor || '') + '</td>' + ctrl + '</tr>';
         })
         .join('');
@@ -531,12 +423,11 @@ function renderTable() {
     const f = document.getElementById('filter-from')?.value || '';
     const t = document.getElementById('filter-to')?.value || '';
     const isAdmin = currentUser && currentUser.role === 'admin';
-    const allowed = getUserAllowedBranches(currentUser);
     let o = 0, p = 0, l = 0;
 
     const rows = records.filter(r => {
-        const dNorm = normalizeDate(r.date);
-        return (!allowed || allowed.includes(r.branch)) && (!b || r.branch === b) && (!f || dNorm >= f) && (!t || dNorm <= t) &&
+        const d = normalizeDate(r.date);
+        return isBranchAllowed(currentUser, r.branch) && (!b || r.branch === b) && (!f || d >= f) && (!t || d <= t) &&
         (String(r.car).toLowerCase().includes(s) || (r.plate && r.plate.toLowerCase().includes(s)) || (r.desc && r.desc.toLowerCase().includes(s)));
     });
 
@@ -544,9 +435,9 @@ function renderTable() {
     if (rb) {
         rb.innerHTML = rows.map(r => {
             o += (+r.oil || 0); p += (+r.parts || 0); l += (+r.labor || 0);
-            const printBtn = '<button type="button" class="btn btn-print" onclick="printWorkOrder(\'' + r.id + '\')">إذن</button>';
-            const adminBtns = isAdmin ? ' <button type="button" class="btn btn-edit" onclick="startEditRecord(\'' + r.id + '\')">تعديل</button> <button type="button" class="btn btn-danger" onclick="deleteRecord(\'' + r.id + '\')">حذف</button>' : '';
-            return '<tr><td>' + normalizeDate(r.date) + '</td><td><span class="badge">' + r.car + '</span></td><td>' + r.plate + '</td><td>' + (r.type || '-') + '</td><td>' + r.branch + '</td><td>' + r.km + '</td><td>' + r.desc + '</td><td>' + r.oil + '</td><td>' + r.parts + '</td><td>' + r.labor + '</td><td><b>' + ((+r.oil||0) + (+r.parts||0) + (+r.labor||0)) + '</b></td><td>' + (r.by || '') + '</td><td style="white-space:nowrap;">' + printBtn + adminBtns + '</td></tr>';
+            const ctrl = isAdmin ? '<td><button type="button" class="btn btn-edit" onclick="startEditRecord('' + r.id + '')">تعديل</button> <button type="button" class="btn btn-danger" onclick="deleteRecord('' + r.id + '')">حذف</button></td>' : '';
+            const prn = '<td><button type="button" class="btn btn-print" onclick="printOrder('' + r.id + '')">طباعة</button></td>';
+            return '<tr><td>' + normalizeDate(r.date) + '</td><td><span class="badge">' + r.car + '</span></td><td>' + r.plate + '</td><td>' + r.type + '</td><td>' + r.branch + '</td><td>' + r.km + '</td><td>' + r.desc + '</td><td>' + r.oil + '</td><td>' + r.parts + '</td><td>' + r.labor + '</td><td><b>' + ((+r.oil||0) + (+r.parts||0) + (+r.labor||0)) + '</b></td><td>' + (r.by || '') + '</td>' + prn + ctrl + '</tr>';
         }).join('');
     }
 
@@ -557,6 +448,71 @@ function renderTable() {
     document.getElementById('stat-count').innerText = rows.length;
 }
 
+function getMonthlyRecords() {
+    const m = document.getElementById('report-month').value;
+    return records.filter(r => isBranchAllowed(currentUser, r.branch) && (!m || normalizeDate(r.date).startsWith(m)));
+}
+
+function renderMonthlyReport() {
+    const m = document.getElementById('report-month').value;
+    const box = document.getElementById('monthly-report-content');
+    const filtered = getMonthlyRecords();
+    const byBranch = {};
+    let totO = 0, totP = 0, totL = 0;
+
+    filtered.forEach(r => {
+        if (!byBranch[r.branch]) byBranch[r.branch] = { count: 0, oil: 0, parts: 0, labor: 0 };
+        byBranch[r.branch].count++;
+        byBranch[r.branch].oil += (+r.oil || 0);
+        byBranch[r.branch].parts += (+r.parts || 0);
+        byBranch[r.branch].labor += (+r.labor || 0);
+        totO += (+r.oil || 0); totP += (+r.parts || 0); totL += (+r.labor || 0);
+    });
+
+    const summaryRows = Object.keys(byBranch).map(b => {
+        const x = byBranch[b];
+        return '<tr><td><b>' + b + '</b></td><td>' + x.count + '</td><td>' + x.oil + '</td><td>' + x.parts + '</td><td>' + x.labor + '</td><td><b>' + (x.oil + x.parts + x.labor) + ' ج.م</b></td></tr>';
+    }).join('');
+
+    const detailRows = filtered.map(r => '<tr><td>' + normalizeDate(r.date) + '</td><td>' + r.car + '</td><td>' + r.plate + '</td><td>' + r.branch + '</td><td>' + r.desc + '</td><td>' + ((+r.oil||0)+(+r.parts||0)+(+r.labor||0)) + ' ج.م</td></tr>').join('');
+
+    box.innerHTML = '<h4>ملخص تكاليف الفروع لشهر: ' + (m || 'الكل') + ' (إجمالي الحركات: ' + filtered.length + ')</h4>' +
+        '<div class="table-container" style="margin-bottom:18px;"><table><thead><tr><th>الفرع</th><th>عدد الصيانات</th><th>زيوت</th><th>قطع غيار</th><th>مصنعية</th><th>الإجمالي</th></tr></thead><tbody>' +
+        (summaryRows || '<tr><td colspan="6" style="text-align:center;">لا توجد حركات مسجلة في هذا الشهر</td></tr>') +
+        '</tbody><tfoot><tr style="background:#f1f5f9; font-weight:bold;"><td>الإجمالي العام</td><td>' + filtered.length + '</td><td>' + totO + '</td><td>' + totP + '</td><td>' + totL + '</td><td>' + (totO + totP + totL) + ' ج.م</td></tr></tfoot></table></div>' +
+        '<h4>تفاصيل حركات الشهر:</h4><div class="table-container"><table><thead><tr><th>التاريخ</th><th>الكود</th><th>اللوحة</th><th>الفرع</th><th>البيان</th><th>الإجمالي</th></tr></thead><tbody>' +
+        (detailRows || '<tr><td colspan="6" style="text-align:center;">لا توجد تفاصيل</td></tr>') + '</tbody></table></div>';
+}
+
+function exportMonthlyCSV() {
+    const m = document.getElementById('report-month').value || 'all';
+    const filtered = getMonthlyRecords();
+    if (!filtered.length) { alert('لا توجد حركات في هذا الشهر لتصديرها!'); return; }
+    const header = ["التاريخ","الكود","اللوحة","النوع","الفرع","العداد","البيان","زيوت","قطع غيار","مصنعية","الإجمالي","بواسطة"].join(",");
+    const lines = filtered.map(r => [normalizeDate(r.date), r.car, r.plate, r.type, r.branch, r.km, r.desc, r.oil, r.parts, r.labor, ((+r.oil||0) + (+r.parts||0) + (+r.labor||0)), (r.by || '')].map(v => '"' + v + '"').join(","));
+    const csv = "\uFEFF" + [header, ...lines].join("\n");
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    a.download = 'swat_monthly_' + m + '.csv';
+    a.click();
+}
+
+function printMonthlyReport() {
+    const content = document.getElementById('monthly-report-content').innerHTML;
+    const w = window.open('', '_blank');
+    w.document.write('<html dir="rtl"><head><title>تقرير شهري - شركة سوات</title><style>body{font-family:Tahoma,sans-serif;padding:20px;}table{width:100%;border-collapse:collapse;margin-top:10px;}th,td{border:1px solid #cbd5e1;padding:8px;text-align:right;font-size:13px;}th{background:#f1f5f9;}</style></head><body><div style="text-align:center;margin-bottom:15px;"><img src="logo.png" onerror="this.style.display='none'" style="height:65px;"><h2>شركة سوات — تقرير صيانة الأسطول</h2></div>' + content + '<script>window.print();<\/script></body></html>');
+    w.document.close();
+}
+
+function printOrder(id) {
+    const r = records.find(x => String(x.id) === String(id));
+    if (!r) return;
+    const tot = (+r.oil||0) + (+r.parts||0) + (+r.labor||0);
+    const w = window.open('', '_blank');
+    w.document.write('<html dir="rtl"><head><title>إذن صيانة - ' + r.car + '</title><style>body{font-family:Tahoma,sans-serif;padding:25px;}.box{border:2px solid #1e3a8a;padding:20px;border-radius:10px;max-width:700px;margin:0 auto;}table{width:100%;border-collapse:collapse;margin:15px 0;}td,th{border:1px solid #cbd5e1;padding:10px;text-align:right;}</style></head><body><div class="box"><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1e3a8a;padding-bottom:10px;"><div><h2 style="margin:0;color:#1e3a8a;">شركة سوات</h2><p style="margin:4px 0 0;">إذن صيانة وأمر شغل سيارة</p></div><img src="logo.png" onerror="this.style.display='none'" style="height:65px;"></div><table><tr><th>رقم الإذن</th><td>' + r.id + '</td><th>التاريخ</th><td>' + normalizeDate(r.date) + '</td></tr><tr><th>كود السيارة</th><td>' + r.car + '</td><th>رقم اللوحة</th><td>' + r.plate + '</td></tr><tr><th>الفرع</th><td>' + r.branch + '</td><th>قراءة العداد</th><td>' + r.km + '</td></tr><tr><th>بيان الأعمال</th><td colspan="3">' + r.desc + '</td></tr><tr><th>زيوت وفلاتر</th><td>' + r.oil + ' ج.م</td><th>قطع غيار</th><td>' + r.parts + ' ج.م</td></tr><tr><th>مصنعية</th><td>' + r.labor + ' ج.م</td><th>الإجمالي</th><td><b>' + tot + ' ج.م</b></td></tr></table><div style="display:flex;justify-content:space-between;margin-top:40px;font-weight:bold;"><span>المسؤول: ' + (r.by || '') + '</span><span>توقيع السائق: ...............</span><span>اعتماد الإدارة: ...............</span></div></div><script>window.print();<\/script></body></html>');
+    w.document.close();
+}
+
 function checkOilAlerts() {
     let alertBox = document.getElementById('oil-alerts-box');
     if (!alertBox) {
@@ -565,10 +521,9 @@ function checkOilAlerts() {
         const stats = document.querySelector('.stats-grid');
         if (stats) stats.parentNode.insertBefore(alertBox, stats.nextSibling);
     }
-    const allowed = getUserAllowedBranches(currentUser);
     const lastOil = {}, maxKm = {};
     records.forEach(r => {
-        if (allowed && !allowed.includes(r.branch)) return;
+        if (!isBranchAllowed(currentUser, r.branch)) return;
         const km = parseInt(r.km);
         if (!isNaN(km)) {
             if (!maxKm[r.car] || km > maxKm[r.car]) maxKm[r.car] = km;
