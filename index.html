@@ -209,7 +209,7 @@ function updateBranchesUI() {
     const fb = document.getElementById('filter-branch');
     if (fb) fb.innerHTML = `<option value="">كل الفروع</option>` + opts;
     const ub = document.getElementById('u-branch');
-    if (ub) ub.innerHTML = `<option value="الكل">كل الفروع</option>` + opts;
+   function renderUsersTable() { const ub = document.getElementById('users-body'); if (ub) ub.innerHTML = usersDB.map(u => `<tr><td>${u.name}</td><td>${u.username}</td><td>${u.password}</td><td>${u.role}</td><td>${u.branch}</td><td>${u.username !== 'admin' ? `<button class="btn btn-danger" onclick="deleteUser('${u.username}')">حذف</button>` : '-'}</td></tr>`).join(''); }
 }
    <div class="form-group"><label>الشاسيه</label><input type="text" id="new-car-chassis"></div>
      document.getElementById('in-car').addEventListener('input', function() {
