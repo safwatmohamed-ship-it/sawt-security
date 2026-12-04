@@ -256,10 +256,9 @@ function renderTable() {
     document.getElementById('stat-count').innerText = rows.length;}
 
 function exportToCSV() {
-    let csv = '\uFEFFالتاريخ,الكود,اللوحة,النوع,الفرع,العداد,البيان,زيوت,قطع غيار,مصنعية,الإجمالي\n';
-    records.forEach(r => {
-        csv += `"${r.date}","${r.car}","${r.plate}","${r.type}","${r.branch}","${r.km}","${r.desc}",${r.oil},${r.parts},${r.labor},${r.oil + r.parts + r.labor}\n`;
-    });
+    const header = ["التاريخ","الكود","اللوحة","النوع","الفرع","العداد","البيان","زيوت","قطع غيار","مصنعية","الإجمالي"].join(",");
+    const lines = records.map(r => [r.date, r.car, r.plate, r.type, r.branch, r.km, r.desc, r.oil, r.parts, r.labor, (r.oil + r.parts + r.labor)].map(v => `"${v}"`).join(","));
+    const csv = "\uFEFF" + [header, ...lines].join("\n");
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
     a.download = 'swat.csv';
