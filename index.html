@@ -173,6 +173,8 @@ async function sendToServer(payload) {
 
 function startApp() {
     document.getElementById('login-screen').style.display = 'none';
+    function startApp() {
+    document.getElementById('login-screen').style.display = 'none';
     document.getElementById('app-container').style.display = 'block';
     document.getElementById('in-date').valueAsDate = new Date();
     document.getElementById('user-badge').innerText = currentUser.name;
@@ -208,6 +210,9 @@ function updateBranchesUI() {
     document.querySelectorAll('.branch-select').forEach(s => s.innerHTML = opts);
     const fb = document.getElementById('filter-branch');
     if (fb) fb.innerHTML = `<option value="">كل الفروع</option>` + opts;
+    const ub = document.getElementById('u-branch');
+    if (ub) ub.innerHTML = `<option value="الكل">كل الفروع</option>` + opts;
+}
     const ub = document.getElementById('u-branch');
    function renderUsersTable() {
     const ub = document.getElementById('users-body');
@@ -269,8 +274,7 @@ if (sessionStorage.getItem('swat_user')) {
     currentUser = JSON.parse(sessionStorage.getItem('swat_user'));
     startApp();
     syncOnline();
-   } 
-}
+  }
 </script>
 </body>
 </html>
