@@ -1,4 +1,7 @@
-var API_URL = atob("aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J6aHZjdlhITzc4bnJjMzdFZlliWDRCUFdMVnRzYklXNk95enJxdy1WMjBQa3Q1azhnVDlwVHcwZE5pM0tYQnJUa2F2US9leGVj");
+var p1 = "https://script";
+var p2 = "://";
+var p3 = "AKfycbzhvcvXHO78nrc37EfYbX4BPWLVtsbIW6Oyzrqw-V20Pkt5k8gT9pTw0dNi3KXBrTkavQ/exec";
+var API_URL = p1 + p2 + p3;
 let carsDB = {};
 let records = [];
 let currentUser = null;
