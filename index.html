@@ -116,7 +116,7 @@
                 <div class="form-group"><label>النوع *</label><input type="text" id="new-car-type" required></div>
                     <div class="form-group"><label>الموديل</label><input type="text" id="new-car-year"></div>
              <script>
-const API_URL = "https://google.com";
+const API_URL = "https://https://script.google.com/macros/s/AKfycbzhvcvXHO78nrc37EfYbX4BPWLVtsbIW6Oyzrqw-V20Pkt5k8gT9pTw0dNi3KXBrTkavQ/exec
 let carsDB = {};
 let records = [];
 let currentUser = null;
@@ -179,7 +179,6 @@ function startApp() {
     document.getElementById('in-date').valueAsDate = new Date();
     document.getElementById('user-badge').innerText = currentUser.name;
     document.querySelectorAll('.admin-only').forEach(el => el.style.display = currentUser.role === 'admin' ? '' : 'none');
-    updateBranchesUI();
     renderTable();
     renderCarsDirectory();
 }
