@@ -1,4 +1,4 @@
-const API_URL = "https://google.com";
+var API_URL = "https://google.com";
 let carsDB = {};
 let records = [];
 let currentUser = null;
