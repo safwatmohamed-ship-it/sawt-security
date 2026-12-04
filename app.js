@@ -235,7 +235,7 @@ function renderCarsDirectory() {
         .join('');
 }
 
-unction renderTable() {
+function renderTable() {
     const s = document.getElementById('filter-search').value.toLowerCase();
     const b = document.getElementById('filter-branch').value;
     const f = document.getElementById('filter-from').value;
