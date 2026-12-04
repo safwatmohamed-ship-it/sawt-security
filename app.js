@@ -278,3 +278,4 @@ if (sessionStorage.getItem('swat_user')) {
     startApp();
     syncOnline();
 }
+}
