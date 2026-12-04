@@ -224,3 +224,4 @@ function exportToCSV() {
 
 if (sessionStorage.getItem('swat_user')) { currentUser = JSON.parse(sessionStorage.getItem('swat_user')); startApp(); syncOnline(); }
 }
+}
