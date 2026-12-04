@@ -235,18 +235,46 @@ function renderCarsDirectory() {
         .join('');
 }
 
-function renderTable() {
-    function doLogin() {
-    var u = document.getElementById('login-user').value.trim().toLowerCase();
-    var p = document.getElementById('login-pass').value.trim();
-    if (u === "admin" && p === "123456") {
-        currentUser = { username: "admin", name: "مدير الأسطول", role: "admin", branch: "الكل" };
-        document.getElementById('login-screen').style.display = 'none';
-        document.getElementById('app-container').style.display = 'block';
-        if (typeof syncOnline === "function") syncOnline();
-    } else {
-        alert("خطأ في البيانات!");
-    }
-}
+unction renderTable() {
     const s = document.getElementById('filter-search').value.toLowerCase();
     const b = document.getElementById('filter-branch').value;
+    const f = document.getElementById('filter-from').value;
+    const t = document.getElementById('filter-to').value;
+    const isAdmin = currentUser && currentUser.role === 'admin';
+    let o = 0, p = 0, l = 0;
+
+    const rows = records.filter(r =>
+        (!b || r.branch === b) &&
+        (!f || r.date >= f) &&
+        (!t || r.date <= t) &&
+        (String(r.car).toLowerCase().includes(s) || (r.plate && r.plate.toLowerCase().includes(s)) || (r.desc && r.desc.toLowerCase().includes(s)))
+    );
+
+    document.getElementById('records-body').innerHTML = rows.map(r => {
+        o += r.oil; p += r.parts; l += r.labor;
+        const ctrl = isAdmin ? '<td><button class="btn btn-edit" onclick="startEditRecord(\'' + r.id + '\')">تعديل</button> <button class="btn btn-danger" onclick="deleteRecord(\'' + r.id + '\')">حذف</button></td>' : '';
+        return '<tr><td>' + r.date + '</td><td><span class="badge">' + r.car + '</span></td><td>' + r.plate + '</td><td>' + r.type + '</td><td>' + r.branch + '</td><td>' + r.km + '</td><td>' + r.desc + '</td><td>' + r.oil + '</td><td>' + r.parts + '</td><td>' + r.labor + '</td><td><b>' + (r.oil + r.parts + r.labor) + '</b></td><td>' + (r.by || '') + '</td>' + ctrl + '</tr>';
+    }).join('');
+
+    document.getElementById('stat-total').innerText = (o + p + l) + ' ج.م';
+    document.getElementById('stat-oils').innerText = o + ' ج.م';
+    document.getElementById('stat-parts').innerText = p + ' ج.م';
+    document.getElementById('stat-labor').innerText = l + ' ج.م';
+    document.getElementById('stat-count').innerText = rows.length;
+}
+
+function exportToCSV() {
+    const header = ["التاريخ","الكود","اللوحة","النوع","الفرع","العداد","البيان","زيوت","قطع غيار","مصنعية","الإجمالي"].join(",");
+    const lines = records.map(r => [r.date, r.car, r.plate, r.type, r.branch, r.km, r.desc, r.oil, r.parts, r.labor, (r.oil + r.parts + r.labor)].map(v => '"' + v + '"').join(","));
+    const csv = "\uFEFF" + [header, ...lines].join("\n");
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    a.download = 'swat.csv';
+    a.click();
+}
+
+if (sessionStorage.getItem('swat_user')) {
+    currentUser = JSON.parse(sessionStorage.getItem('swat_user'));
+    startApp();
+    syncOnline();
+}
