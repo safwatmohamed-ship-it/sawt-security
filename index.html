@@ -163,11 +163,47 @@
     </div>
 </div>
 <script>
-const API_URL = "https://google.com";
+onst API_URL = "https://google.com";
+let carsDB = {}, records = [], currentUser = null;
+let branchesDB = ["القاهرة ATM","القاهرة نقل اموال","المنصورة ATM","المنصورة نقل اموال","اسكندرية ATM","اسكندرية نقل اموال","اسيوط ATM","اسيوط نقل اموال","المعادي ATM","المعادي نقل اموال","المنيا ATM","المنيا نقل اموال","قنا ATM","قنا نقل اموال","الغردقة ATM","الغردقة نقل اموال","السويس ATM","السويس نقل اموال","اكتوبر"];
+let usersDB = [{ username: "admin", password: "123456", name: "مدير الأسطول", role: "admin", branch: "الكل" }];
+
+async function doLogin() {
+    const u = document.getElementById('login-user').value.trim().toLowerCase();
+    const p = document.getElementById('login-pass').value.trim();
+    const msg = document.getElementById('login-msg');
+    if (u === "admin" && p === "123456") {
+        currentUser = usersDB[0];
+        sessionStorage.setItem('swat_user', JSON.stringify(currentUser));
+        startApp();
+        syncOnline();
+        return;
+    }
+    msg.innerText = "جاري التحقق...";
+    await syncOnline();
+    const found = usersDB.find(x => String(x.username).trim().toLowerCase() === u && String(x.password).trim() === p);
+    if (found) { currentUser = found; sessionStorage.setItem('swat_user', JSON.stringify(found)); startApp(); }
+    else msg.innerText = "خطأ في البيانات!";
+}
+
+async function syncOnline() {
+    const st = document.getElementById('sync-status');
+    if (st) st.innerText = "جاري المزامنة...";
+    try {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+        if (data.records) records = data.records;
+        if (data.extraCars) Object.assign(carsDB, data.extraCars);
+        if (data.extraBranches) data.extraBranches.forEach(b => { if (!branchesDB.includes(b)) branchesDB.push(b); });
+        if (data.users && data.users.length) usersDB = data.users;
+        if (st) st.innerText = "متصل أونلاين ✓ (" + Object.keys(carsDB).length + " سيارة)";
+        updateBranchesUI();
+        renderTable();
         renderCarsDirectory();
         renderUsersTable();
-    } catch (e) }
+    } catch (e) {
         if (st) st.innerText = "خطأ في الاتصال بالسيرفر";
+    }
 }
 
 async function sendToServer(payload) {
