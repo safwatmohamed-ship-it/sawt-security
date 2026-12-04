@@ -29,11 +29,9 @@ function getAllUsers() {
         const uname = String(u.username || u.user || "").trim();
         if (uname) {
             map[uname.toLowerCase()] = {
-                name: u.name || uname,
-                username: uname,
+                name: u.name || uname, username: uname,
                 password: String(u.password || u.pass || "").trim(),
-                role: u.role || "user",
-                branch: u.branch || "الكل"
+                role: u.role || "user", branch: u.branch || "الكل"
             };
         }
     });
@@ -80,47 +78,30 @@ async function syncOnline() {
     try {
         const res = await fetch(API_URL + "?t=" + Date.now());
         const data = await res.json();
-        if (data.records) {
-            records = data.records.map(r => ({ ...r, date: normalizeDate(r.date) }));
-        }
+        if (data.records) records = data.records.map(r => ({ ...r, date: normalizeDate(r.date) }));
         if (data.extraCars) {
             carsDB = {};
             Object.keys(data.extraCars).forEach(k => {
                 const sc = data.extraCars[k];
                 carsDB[k] = {
-                    plate: sc.plate || '',
-                    branch: sc.branch || '',
+                    plate: sc.plate || '', branch: sc.branch || '',
                     type: sc.type || sc.model || sc.carType || '',
-                    year: sc.year || '',
-                    chassis: sc.chassis || '',
-                    motor: sc.motor || ''
+                    year: sc.year || '', chassis: sc.chassis || '', motor: sc.motor || '',
+                    licenseExpiry: normalizeDate(sc.licenseExpiry || '')
                 };
             });
         }
-        if (data.extraBranches) {
-            data.extraBranches.forEach(b => { if (!branchesDB.includes(b)) branchesDB.push(b); });
-        }
-        if (data.users && Array.isArray(data.users)) {
-            serverUsers = data.users;
-        }
+        if (data.extraBranches) data.extraBranches.forEach(b => { if (!branchesDB.includes(b)) branchesDB.push(b); });
+        if (data.users && Array.isArray(data.users)) serverUsers = data.users;
         if (st) st.innerText = "متصل أونلاين ✓ (" + Object.keys(carsDB).length + " سيارة)";
-        updateBranchesUI();
-        renderTable();
-        renderCarsDirectory();
-        renderUsersTable();
-        checkOilAlerts();
+        updateBranchesUI(); renderTable(); renderCarsDirectory(); renderUsersTable(); checkAllAlerts();
     } catch (e) {
         if (st) st.innerText = "خطأ في الاتصال بالسيرفر";
     }
 }
 
 async function sendToServer(payload) {
-    await fetch(API_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-    });
+    await fetch(API_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     setTimeout(syncOnline, 1800);
 }
 
@@ -133,10 +114,7 @@ function startApp() {
     const bLabel = (currentUser.branch && currentUser.branch !== 'الكل') ? ' — ' + currentUser.branch : '';
     document.getElementById('user-badge').innerText = currentUser.name + bLabel;
     document.querySelectorAll('.admin-only').forEach(el => el.style.display = isAdmin ? 'inline-block' : 'none');
-    updateBranchesUI();
-    renderTable();
-    renderCarsDirectory();
-    renderUsersTable();
+    updateBranchesUI(); renderTable(); renderCarsDirectory(); renderUsersTable(); checkAllAlerts();
 }
 
 function logout() { sessionStorage.removeItem('swat_user'); location.reload(); }
@@ -155,12 +133,12 @@ function closePanels() {
         const el = document.getElementById(p);
         if (el) el.style.display = 'none';
     });
-    const fm = document.getElementById('form-maint'); if (fm) fm.reset();
+    document.getElementById('form-maint')?.reset();
     const dt = document.getElementById('in-date'); if (dt) dt.valueAsDate = new Date();
-    const ed = document.getElementById('edit-record-id'); if (ed) ed.value = "";
-    const fc = document.getElementById('form-car'); if (fc) fc.reset();
-    const ec = document.getElementById('edit-car-old-code'); if (ec) ec.value = "";
-    const ct = document.getElementById('car-form-title'); if (ct) ct.innerText = "إضافة / تعديل بيانات سيارة";
+    document.getElementById('edit-record-id').value = "";
+    document.getElementById('form-car')?.reset();
+    document.getElementById('edit-car-old-code').value = "";
+    document.getElementById('car-form-title').innerText = "إضافة / تعديل بيانات سيارة";
 }
 
 function updateBranchesUI() {
@@ -170,7 +148,6 @@ function updateBranchesUI() {
     document.querySelectorAll('.branch-select').forEach(s => s.innerHTML = opts);
     const fb = document.getElementById('filter-branch');
     if (fb) fb.innerHTML = (allowed && allowed.length === 1) ? opts : '<option value="">كل الفروع المتاحة</option>' + opts;
-    
     const uBox = document.getElementById('u-branches-box');
     if (uBox) {
         uBox.innerHTML = '<label><input type="checkbox" value="الكل" onchange="toggleAllBranches(this)"> <b>كل الفروع</b></label>' +
@@ -179,10 +156,7 @@ function updateBranchesUI() {
 }
 
 function toggleAllBranches(allChk) {
-    document.querySelectorAll('.u-branch-chk').forEach(c => {
-        c.checked = allChk.checked;
-        c.disabled = allChk.checked;
-    });
+    document.querySelectorAll('.u-branch-chk').forEach(c => { c.checked = allChk.checked; c.disabled = allChk.checked; });
 }
 
 document.getElementById('in-car')?.addEventListener('input', function() {
@@ -201,14 +175,13 @@ document.getElementById('form-maint')?.addEventListener('submit', function(e) {
     const code = document.getElementById('in-car').value.trim();
     const c = carsDB[code] || { plate: 'غير مسجل', type: '-' };
     const selectedBranch = document.getElementById('in-branch').value;
-    if (!isBranchAllowed(selectedBranch)) {
-        alert('غير مسموح لك بتسجيل صيانة لفرع: ' + selectedBranch); return;
-    }
+    if (!isBranchAllowed(selectedBranch)) { alert('غير مسموح لك بتسجيل صيانة لفرع: ' + selectedBranch); return; }
     const rec = {
         id: editId || Date.now(), car: code, plate: c.plate, type: c.type || '-', branch: selectedBranch,
         date: normalizeDate(document.getElementById('in-date').value), oil: +document.getElementById('in-oil').value || 0,
         parts: +document.getElementById('in-parts').value || 0, labor: +document.getElementById('in-labor').value || 0,
-        km: document.getElementById('in-km').value || '-', desc: document.getElementById('in-desc').value, by: currentUser.name
+        km: document.getElementById('in-km').value || '-', invoiceUrl: document.getElementById('in-invoice').value.trim(),
+        desc: document.getElementById('in-desc').value, by: currentUser.name
     };
     if (editId) {
         const idx = records.findIndex(r => String(r.id) === String(editId));
@@ -218,7 +191,7 @@ document.getElementById('form-maint')?.addEventListener('submit', function(e) {
         records.unshift(rec);
         sendToServer({ action: "add_record", record: rec });
     }
-    closePanels(); renderTable(); checkOilAlerts();
+    closePanels(); renderTable(); checkAllAlerts();
 });
 
 function startEditRecord(id) {
@@ -235,6 +208,7 @@ function startEditRecord(id) {
     document.getElementById('in-parts').value = r.parts;
     document.getElementById('in-labor').value = r.labor;
     document.getElementById('in-km').value = r.km === '-' ? '' : r.km;
+    document.getElementById('in-invoice').value = r.invoiceUrl || '';
     document.getElementById('in-desc').value = r.desc;
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -242,7 +216,7 @@ function startEditRecord(id) {
 function deleteRecord(id) {
     if (confirm('هل أنت متأكد من حذف هذه الصيانة نهائياً؟')) {
         records = records.filter(r => String(r.id) !== String(id));
-        renderTable(); checkOilAlerts(); sendToServer({ action: "delete_record", id: id });
+        renderTable(); checkAllAlerts(); sendToServer({ action: "delete_record", id: id });
     }
 }
 
@@ -255,26 +229,19 @@ function printMaintenanceOrder(id) {
     pa.innerHTML = '<div style="direction:rtl; font-family:Tahoma,sans-serif; border:2px solid #0f172a; padding:25px; border-radius:12px;">' +
         '<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0f172a; padding-bottom:15px; margin-bottom:20px;">' +
         '<div><h2 style="margin:0; color:#0f172a;">شركة سوات للأمن والحراسة ونقل الأموال</h2><p style="margin:5px 0 0; color:#475569;">إدارة الحركة وصيانة الأسطول — إذن صرف وأمر شغل صيانة</p></div>' +
-        '<img src="logo.png" onerror="this.style.display=\'none\'" style="height:65px;">' +
-        '</div>' +
+        '<img src="logo.png" onerror="this.style.display=\'none\'" style="height:65px;"></div>' +
         '<table style="width:100%; border-collapse:collapse; margin-bottom:20px; font-size:14px;">' +
         '<tr><td style="border:1px solid #cbd5e1; padding:10px; background:#f8fafc; width:20%;"><b>رقم الإذن:</b></td><td style="border:1px solid #cbd5e1; padding:10px;">' + r.id + '</td><td style="border:1px solid #cbd5e1; padding:10px; background:#f8fafc; width:20%;"><b>التاريخ:</b></td><td style="border:1px solid #cbd5e1; padding:10px;">' + normalizeDate(r.date) + '</td></tr>' +
         '<tr><td style="border:1px solid #cbd5e1; padding:10px; background:#f8fafc;"><b>كود السيارة:</b></td><td style="border:1px solid #cbd5e1; padding:10px;">' + r.car + '</td><td style="border:1px solid #cbd5e1; padding:10px; background:#f8fafc;"><b>رقم اللوحة:</b></td><td style="border:1px solid #cbd5e1; padding:10px;">' + r.plate + '</td></tr>' +
         '<tr><td style="border:1px solid #cbd5e1; padding:10px; background:#f8fafc;"><b>النوع والموديل:</b></td><td style="border:1px solid #cbd5e1; padding:10px;">' + (r.type || '-') + '</td><td style="border:1px solid #cbd5e1; padding:10px; background:#f8fafc;"><b>الفرع:</b></td><td style="border:1px solid #cbd5e1; padding:10px;">' + r.branch + '</td></tr>' +
-        '<tr><td style="border:1px solid #cbd5e1; padding:10px; background:#f8fafc;"><b>قراءة العداد:</b></td><td style="border:1px solid #cbd5e1; padding:10px;">' + r.km + ' كم</td><td style="border:1px solid #cbd5e1; padding:10px; background:#f8fafc;"><b>المسؤول:</b></td><td style="border:1px solid #cbd5e1; padding:10px;">' + (r.by || '-') + '</td></tr>' +
-        '</table>' +
+        '<tr><td style="border:1px solid #cbd5e1; padding:10px; background:#f8fafc;"><b>قراءة العداد:</b></td><td style="border:1px solid #cbd5e1; padding:10px;">' + r.km + ' كم</td><td style="border:1px solid #cbd5e1; padding:10px; background:#f8fafc;"><b>المسؤول:</b></td><td style="border:1px solid #cbd5e1; padding:10px;">' + (r.by || '-') + '</td></tr></table>' +
         '<div style="border:1px solid #cbd5e1; padding:12px; border-radius:8px; margin-bottom:20px; background:#f8fafc;"><b>بيان الأعمال المنفذة:</b><p style="margin:8px 0 0; font-size:15px;">' + r.desc + '</p></div>' +
         '<table style="width:100%; border-collapse:collapse; margin-bottom:35px; text-align:center;">' +
         '<tr style="background:#0f172a; color:white;"><th style="padding:10px; border:1px solid #0f172a;">تكلفة الزيوت والفلاتر</th><th style="padding:10px; border:1px solid #0f172a;">تكلفة قطع الغيار</th><th style="padding:10px; border:1px solid #0f172a;">تكلفة المصنعية</th><th style="padding:10px; border:1px solid #0f172a;">الإجمالي الكلي</th></tr>' +
-        '<tr><td style="padding:12px; border:1px solid #cbd5e1;">' + r.oil + ' ج.م</td><td style="padding:12px; border:1px solid #cbd5e1;">' + r.parts + ' ج.م</td><td style="padding:12px; border:1px solid #cbd5e1;">' + r.labor + ' ج.م</td><td style="padding:12px; border:1px solid #cbd5e1; font-size:16px;"><b>' + total + ' ج.م</b></td></tr>' +
-        '</table>' +
+        '<tr><td style="padding:12px; border:1px solid #cbd5e1;">' + r.oil + ' ج.م</td><td style="padding:12px; border:1px solid #cbd5e1;">' + r.parts + ' ج.م</td><td style="padding:12px; border:1px solid #cbd5e1;">' + r.labor + ' ج.م</td><td style="padding:12px; border:1px solid #cbd5e1; font-size:16px;"><b>' + total + ' ج.م</b></td></tr></table>' +
         '<div style="display:flex; justify-content:space-between; text-align:center; margin-top:40px;">' +
-        '<div><b>توقيع مشرف الحركة</b><br><br>......................</div>' +
-        '<div><b>توقيع مدير الصيانة</b><br><br>......................</div>' +
-        '<div><b>اعتماد الإدارة المالية</b><br><br>......................</div>' +
-        '</div></div>';
-    window.print();
-    pa.style.display = 'none';
+        '<div><b>توقيع مشرف الحركة</b><br><br>......................</div><div><b>توقيع مدير الصيانة</b><br><br>......................</div><div><b>اعتماد الإدارة المالية</b><br><br>......................</div></div></div>';
+    window.print(); pa.style.display = 'none';
 }
 
 function getMonthlyFilteredRecords() {
@@ -290,23 +257,15 @@ function generateMonthlyReport() {
     const filtered = getMonthlyFilteredRecords();
     const byBranch = {};
     let gOil = 0, gParts = 0, gLabor = 0;
-
     filtered.forEach(r => {
         if (!byBranch[r.branch]) byBranch[r.branch] = { count: 0, oil: 0, parts: 0, labor: 0 };
-        byBranch[r.branch].count++;
-        byBranch[r.branch].oil += (+r.oil || 0);
-        byBranch[r.branch].parts += (+r.parts || 0);
-        byBranch[r.branch].labor += (+r.labor || 0);
-        gOil += (+r.oil || 0);
-        gParts += (+r.parts || 0);
-        gLabor += (+r.labor || 0);
+        byBranch[r.branch].count++; byBranch[r.branch].oil += (+r.oil || 0); byBranch[r.branch].parts += (+r.parts || 0); byBranch[r.branch].labor += (+r.labor || 0);
+        gOil += (+r.oil || 0); gParts += (+r.parts || 0); gLabor += (+r.labor || 0);
     });
-
     if (filtered.length === 0) {
         container.innerHTML = '<div style="padding:20px; text-align:center; color:#64748b; background:#f8fafc; border-radius:8px;">لا توجد حركات صيانة مسجلة في شهر <b>' + monthVal + '</b></div>';
         return;
     }
-
     let html = '<h4 style="margin:10px 0;">أولاً: ملخص التكاليف حسب الفرع — شهر ' + monthVal + '</h4>' +
         '<div class="table-container" style="margin-bottom:20px;"><table><thead><tr><th>الفرع</th><th>عدد الحركات</th><th>زيوت</th><th>قطع غيار</th><th>مصنعية</th><th>إجمالي الفرع</th></tr></thead><tbody>';
     Object.keys(byBranch).forEach(b => {
@@ -314,7 +273,6 @@ function generateMonthlyReport() {
         html += '<tr><td><b>' + b + '</b></td><td>' + d.count + '</td><td>' + d.oil + ' ج.م</td><td>' + d.parts + ' ج.م</td><td>' + d.labor + ' ج.م</td><td><b>' + (d.oil + d.parts + d.labor) + ' ج.م</b></td></tr>';
     });
     html += '<tr style="background:#e0e7ff; font-weight:bold;"><td>الإجمالي العام</td><td>' + filtered.length + '</td><td>' + gOil + ' ج.م</td><td>' + gParts + ' ج.م</td><td>' + gLabor + ' ج.م</td><td>' + (gOil + gParts + gLabor) + ' ج.م</td></tr></tbody></table></div>';
-
     html += '<h4 style="margin:10px 0;">ثانياً: بيان تفصيلي لحركات صيانة الشهر</h4>' +
         '<div class="table-container"><table><thead><tr><th>التاريخ</th><th>الكود</th><th>اللوحة</th><th>الفرع</th><th>العداد</th><th>البيان</th><th>زيوت</th><th>قطع غيار</th><th>مصنعية</th><th>الإجمالي</th></tr></thead><tbody>';
     filtered.forEach(r => {
@@ -338,25 +296,17 @@ function exportMonthlyCSV() {
 function printMonthlyReport() {
     const pa = document.getElementById('print-area');
     pa.style.display = 'block';
-    pa.innerHTML = '<div style="direction:rtl; font-family:Tahoma,sans-serif; padding:20px;">' +
-        '<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:20px;">' +
-        '<h2>شركة سوات — تقرير الصيانة الشهري</h2><img src="logo.png" onerror="this.style.display=\'none\'" style="height:55px;"></div>' +
-        document.getElementById('monthly-report-content').innerHTML + '</div>';
-    window.print();
-    pa.style.display = 'none';
+    pa.innerHTML = '<div style="direction:rtl; font-family:Tahoma,sans-serif; padding:20px;"><div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:20px;"><h2>شركة سوات — تقرير الصيانة الشهري</h2><img src="logo.png" onerror="this.style.display=\'none\'" style="height:55px;"></div>' + document.getElementById('monthly-report-content').innerHTML + '</div>';
+    window.print(); pa.style.display = 'none';
 }
 
 document.getElementById('form-pass')?.addEventListener('submit', function(e) {
     e.preventDefault();
-    const p1v = document.getElementById('new-pass-1').value.trim();
-    const p2v = document.getElementById('new-pass-2').value.trim();
+    const p1v = document.getElementById('new-pass-1').value.trim(), p2v = document.getElementById('new-pass-2').value.trim();
     if (p1v !== p2v) { alert('كلمتا المرور غير متطابقتين!'); return; }
-    currentUser.password = p1v;
-    sessionStorage.setItem('swat_user', JSON.stringify(currentUser));
+    currentUser.password = p1v; sessionStorage.setItem('swat_user', JSON.stringify(currentUser));
     sendToServer({ action: "change_password", username: currentUser.username, newPassword: p1v });
-    alert('تم تغيير كلمة المرور وحفظها في السيرفر بنجاح!');
-    this.reset();
-    closePanels();
+    alert('تم تغيير كلمة المرور بنجاح!'); this.reset(); closePanels();
 });
 
 document.getElementById('form-car')?.addEventListener('submit', function(e) {
@@ -364,26 +314,19 @@ document.getElementById('form-car')?.addEventListener('submit', function(e) {
     const oldCode = document.getElementById('edit-car-old-code').value.trim();
     const code = document.getElementById('new-car-code').value.trim();
     const car = {
-        plate: document.getElementById('new-car-plate').value.trim(),
-        branch: document.getElementById('new-car-branch').value,
-        type: document.getElementById('new-car-type').value.trim(),
-        year: document.getElementById('new-car-year').value.trim(),
-        chassis: document.getElementById('new-car-chassis').value.trim(),
-        motor: document.getElementById('new-car-motor').value.trim()
+        plate: document.getElementById('new-car-plate').value.trim(), branch: document.getElementById('new-car-branch').value,
+        type: document.getElementById('new-car-type').value.trim(), year: document.getElementById('new-car-year').value.trim(),
+        chassis: document.getElementById('new-car-chassis').value.trim(), motor: document.getElementById('new-car-motor').value.trim(),
+        licenseExpiry: normalizeDate(document.getElementById('new-car-license').value)
     };
-    if (oldCode && oldCode !== code) {
-        delete carsDB[oldCode];
-        sendToServer({ action: "delete_car", code: oldCode });
-    }
+    if (oldCode && oldCode !== code) { delete carsDB[oldCode]; sendToServer({ action: "delete_car", code: oldCode }); }
     carsDB[code] = car;
     sendToServer({ action: oldCode ? "edit_car" : "add_car", code: code, car: car });
-    closePanels();
-    renderCarsDirectory();
+    closePanels(); renderCarsDirectory(); checkAllAlerts();
 });
 
 function startEditCar(code) {
-    const c = carsDB[code];
-    if (!c) return;
+    const c = carsDB[code]; if (!c) return;
     document.getElementById('add-car-form').style.display = 'block';
     document.getElementById('car-form-title').innerText = "تعديل بيانات السيارة كود: " + code;
     document.getElementById('edit-car-old-code').value = code;
@@ -394,14 +337,13 @@ function startEditCar(code) {
     document.getElementById('new-car-year').value = c.year || '';
     document.getElementById('new-car-chassis').value = c.chassis || '';
     document.getElementById('new-car-motor').value = c.motor || '';
+    document.getElementById('new-car-license').value = normalizeDate(c.licenseExpiry || '');
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function deleteCar(code) {
     if (confirm('هل أنت متأكد من حذف السيارة كود (' + code + ') نهائياً؟')) {
-        delete carsDB[code];
-        renderCarsDirectory();
-        sendToServer({ action: "delete_car", code: code });
+        delete carsDB[code]; renderCarsDirectory(); checkAllAlerts(); sendToServer({ action: "delete_car", code: code });
     }
 }
 
@@ -421,37 +363,35 @@ document.getElementById('form-user')?.addEventListener('submit', function(e) {
         if (chks.length === 0) { alert('يرجى اختيار فرع واحد على الأقل للموظف!'); return; }
         selectedBranches = chks.join(', ');
     }
-    const u = {
-        name: document.getElementById('u-name').value.trim(),
-        username: document.getElementById('u-user').value.trim(),
-        password: document.getElementById('u-pass').value.trim(),
-        role: document.getElementById('u-role').value,
-        branch: selectedBranches
-    };
+    const u = { name: document.getElementById('u-name').value.trim(), username: document.getElementById('u-user').value.trim(), password: document.getElementById('u-pass').value.trim(), role: document.getElementById('u-role').value, branch: selectedBranches };
     serverUsers = serverUsers.filter(x => String(x.username).trim().toLowerCase() !== u.username.toLowerCase());
-    serverUsers.push(u);
-    renderUsersTable();
-    sendToServer({ action: "add_user", user: u });
-    this.reset();
-    updateBranchesUI();
+    serverUsers.push(u); renderUsersTable(); sendToServer({ action: "add_user", user: u }); this.reset(); updateBranchesUI();
 });
 
 function deleteUser(username) {
     if (confirm('هل أنت متأكد من حذف الموظف (' + username + ')؟')) {
         serverUsers = serverUsers.filter(u => String(u.username).trim().toLowerCase() !== String(username).trim().toLowerCase());
-        renderUsersTable();
-        sendToServer({ action: "delete_user", username: username });
+        renderUsersTable(); sendToServer({ action: "delete_user", username: username });
     }
 }
 
 function renderUsersTable() {
     const ub = document.getElementById('users-body'); if (!ub) return;
-    const all = getAllUsers();
-    ub.innerHTML = all.map(u => {
+    ub.innerHTML = getAllUsers().map(u => {
         const isMainAdmin = u.username.toLowerCase() === 'admin';
         const btn = !isMainAdmin ? '<button type="button" class="btn btn-danger" onclick="deleteUser(\'' + u.username + '\')">حذف</button>' : '<span style="color:#64748b;">أساسي</span>';
         return '<tr><td>' + u.name + '</td><td><b>' + u.username + '</b></td><td>' + u.password + '</td><td>' + (u.role === 'admin' ? 'مدير' : 'موظف') + '</td><td>' + u.branch + '</td><td>' + btn + '</td></tr>';
     }).join('');
+}
+
+function getLicenseBadge(expDate) {
+    if (!expDate) return '<span style="color:#94a3b8;">غير مسجل</span>';
+    const today = new Date(); today.setHours(0,0,0,0);
+    const exp = new Date(expDate);
+    const diffDays = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+    if (diffDays < 0) return `<span class="lic-expired">منتهية (${expDate})</span>`;
+    if (diffDays <= 30) return `<span class="lic-soon">باقي ${diffDays} يوم (${expDate})</span>`;
+    return `<span class="lic-ok">${expDate}</span>`;
 }
 
 function renderCarsDirectory() {
@@ -462,7 +402,7 @@ function renderCarsDirectory() {
         .filter(k => isBranchAllowed(carsDB[k].branch) && (k.includes(q) || (carsDB[k].plate && carsDB[k].plate.toLowerCase().includes(q)) || (carsDB[k].branch && carsDB[k].branch.toLowerCase().includes(q))))
         .map(k => {
             const ctrl = isAdmin ? '<td><button type="button" class="btn btn-edit" onclick="startEditCar(\'' + k + '\')">تعديل</button> <button type="button" class="btn btn-danger" onclick="deleteCar(\'' + k + '\')">حذف</button></td>' : '';
-            return '<tr><td><b>' + k + '</b></td><td>' + (carsDB[k].plate || '') + '</td><td>' + (carsDB[k].branch || '') + '</td><td>' + (carsDB[k].type || '') + '</td><td>' + (carsDB[k].year || '') + '</td><td>' + (carsDB[k].chassis || '') + '</td><td>' + (carsDB[k].motor || '') + '</td>' + ctrl + '</tr>';
+            return '<tr><td><b>' + k + '</b></td><td>' + (carsDB[k].plate || '') + '</td><td>' + (carsDB[k].branch || '') + '</td><td>' + (carsDB[k].type || '') + '</td><td>' + (carsDB[k].year || '') + '</td><td>' + (carsDB[k].chassis || '') + '</td><td>' + (carsDB[k].motor || '') + '</td><td>' + getLicenseBadge(carsDB[k].licenseExpiry) + '</td>' + ctrl + '</tr>';
         }).join('');
 }
 
@@ -473,23 +413,21 @@ function renderTable() {
     const t = document.getElementById('filter-to')?.value || '';
     const isAdmin = currentUser && currentUser.role === 'admin';
     let o = 0, p = 0, l = 0;
-
     const rows = records.filter(r => {
         const d = normalizeDate(r.date);
         return isBranchAllowed(r.branch) && (!b || r.branch === b) && (!f || d >= f) && (!t || d <= t) &&
             (String(r.car).toLowerCase().includes(s) || (r.plate && r.plate.toLowerCase().includes(s)) || (r.desc && r.desc.toLowerCase().includes(s)));
     });
-
     const rb = document.getElementById('records-body');
     if (rb) {
         rb.innerHTML = rows.map(r => {
             o += (+r.oil || 0); p += (+r.parts || 0); l += (+r.labor || 0);
+            const invLink = r.invoiceUrl ? `<a href="${r.invoiceUrl}" target="_blank" title="عرض الفاتورة" style="text-decoration:none; font-size:1.1rem;">🧾</a>` : '<span style="color:#cbd5e1;">—</span>';
             const printBtn = '<button type="button" class="btn btn-print" onclick="printMaintenanceOrder(\'' + r.id + '\')">إذن</button> ';
             const adminBtns = isAdmin ? '<button type="button" class="btn btn-edit" onclick="startEditRecord(\'' + r.id + '\')">تعديل</button> <button type="button" class="btn btn-danger" onclick="deleteRecord(\'' + r.id + '\')">حذف</button>' : '';
-            return '<tr><td>' + normalizeDate(r.date) + '</td><td><span class="badge">' + r.car + '</span></td><td>' + r.plate + '</td><td>' + (r.type || '-') + '</td><td>' + r.branch + '</td><td>' + r.km + '</td><td>' + r.desc + '</td><td>' + r.oil + '</td><td>' + r.parts + '</td><td>' + r.labor + '</td><td><b>' + ((+r.oil||0) + (+r.parts||0) + (+r.labor||0)) + '</b></td><td>' + (r.by || '') + '</td><td>' + printBtn + adminBtns + '</td></tr>';
+            return '<tr><td>' + normalizeDate(r.date) + '</td><td><span class="badge">' + r.car + '</span></td><td>' + r.plate + '</td><td>' + (r.type || '-') + '</td><td>' + r.branch + '</td><td>' + r.km + '</td><td>' + r.desc + '</td><td>' + r.oil + '</td><td>' + r.parts + '</td><td>' + r.labor + '</td><td><b>' + ((+r.oil||0) + (+r.parts||0) + (+r.labor||0)) + '</b></td><td style="text-align:center;">' + invLink + '</td><td>' + (r.by || '') + '</td><td>' + printBtn + adminBtns + '</td></tr>';
         }).join('');
     }
-
     document.getElementById('stat-total').innerText = (o + p + l) + ' ج.م';
     document.getElementById('stat-oils').innerText = o + ' ج.م';
     document.getElementById('stat-parts').innerText = p + ' ج.م';
@@ -497,14 +435,11 @@ function renderTable() {
     document.getElementById('stat-count').innerText = rows.length;
 }
 
-function checkOilAlerts() {
-    let alertBox = document.getElementById('oil-alerts-box');
-    if (!alertBox) {
-        alertBox = document.createElement('div');
-        alertBox.id = 'oil-alerts-box';
-        const stats = document.querySelector('.stats-grid');
-        if (stats) stats.parentNode.insertBefore(alertBox, stats.nextSibling);
-    }
+function checkAllAlerts() {
+    const wrap = document.getElementById('alerts-wrapper');
+    if (!wrap) return;
+    let html = '';
+
     const lastOil = {}, maxKm = {};
     records.forEach(r => {
         if (!isBranchAllowed(r.branch)) return;
@@ -514,12 +449,44 @@ function checkOilAlerts() {
             if ((+r.oil > 0 || (r.desc && r.desc.includes('زيت'))) && (!lastOil[r.car] || km > lastOil[r.car])) lastOil[r.car] = km;
         }
     });
-    const due = [];
+    const oilDue = [];
     Object.keys(lastOil).forEach(car => {
         const diff = (maxKm[car] || 0) - lastOil[car];
-        if (diff >= 4500) due.push('سيارة <b>' + car + '</b> (' + (carsDB[car] ? carsDB[car].plate : '') + ') قطعت <b>' + diff + ' كم</b> منذ آخر تغيير زيت');
+        if (diff >= 4500) oilDue.push('سيارة <b>' + car + '</b> (' + (carsDB[car] ? carsDB[car].plate : '') + ') قطعت <b>' + diff + ' كم</b>');
     });
-    alertBox.innerHTML = due.length > 0 ? '<div style="background:#fef2f2; border:1px solid #ef4444; border-right:5px solid #ef4444; color:#991b1b; padding:12px 16px; border-radius:10px; margin-bottom:15px; font-size:0.9rem;">⚠️ <b>تنبيه صيانة الزيوت:</b> ' + due.join(' &nbsp;|&nbsp; ') + '</div>' : '';
+    if (oilDue.length > 0) {
+        html += '<div style="background:#fef2f2; border:1px solid #ef4444; border-right:5px solid #ef4444; color:#991b1b; padding:10px 14px; border-radius:10px; margin-bottom:10px; font-size:0.86rem;">🛢️ <b>تنبيه صيانة الزيوت:</b> ' + oilDue.join(' &nbsp;|&nbsp; ') + '</div>';
+    }
+
+    const licDue = [];
+    const today = new Date(); today.setHours(0,0,0,0);
+    Object.keys(carsDB).forEach(code => {
+        const c = carsDB[code];
+        if (!isBranchAllowed(c.branch) || !c.licenseExpiry) return;
+        const exp = new Date(c.licenseExpiry);
+        const diffDays = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+        if (diffDays < 0) licDue.push(`سيارة <b>${code}</b> (${c.plate}) <span style="color:#dc2626;">منتهية منذ ${Math.abs(diffDays)} يوم</span>`);
+        else if (diffDays <= 30) licDue.push(`سيارة <b>${code}</b> (${c.plate}) باقي <b>${diffDays} يوم</b>`);
+    });
+    if (licDue.length > 0) {
+        html += '<div style="background:#fffbeb; border:1px solid #f59e0b; border-right:5px solid #f59e0b; color:#92400e; padding:10px 14px; border-radius:10px; margin-bottom:14px; font-size:0.86rem;">🪪 <b>تنبيه التراخيص والتأمين:</b> ' + licDue.join(' &nbsp;|&nbsp; ') + '</div>';
+    }
+    wrap.innerHTML = html;
+}
+
+function downloadBackup() {
+    const backup = {
+        exportedAt: new Date().toISOString(),
+        carsDB: carsDB,
+        records: records,
+        branchesDB: branchesDB,
+        users: serverUsers
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'swat-fleet-backup-' + new Date().toISOString().slice(0,10) + '.json';
+    a.click();
 }
 
 function exportToCSV() {
