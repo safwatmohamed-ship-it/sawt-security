@@ -313,7 +313,19 @@ document.getElementById('form-car')?.addEventListener('submit', function(e) {
     e.preventDefault();
     const oldCode = document.getElementById('edit-car-old-code').value.trim();
     const code = document.getElementById('new-car-code').value.trim();
+    const licInput = document.getElementById('new-car-license');
     const car = {
+        plate: document.getElementById('new-car-plate').value.trim(), branch: document.getElementById('new-car-branch').value,
+        type: document.getElementById('new-car-type').value.trim(), year: document.getElementById('new-car-year').value.trim(),
+        chassis: document.getElementById('new-car-chassis').value.trim(), motor: document.getElementById('new-car-motor').value.trim(),
+        licenseExpiry: licInput ? normalizeDate(licInput.value) : ''
+    };
+    if (oldCode && oldCode !== code) { delete carsDB[oldCode]; sendToServer({ action: "delete_car", code: oldCode }); }
+    carsDB[code] = car;
+    sendToServer({ action: oldCode ? "edit_car" : "add_car", code: code, car: car });
+    closePanels(); renderCarsDirectory(); checkAllAlerts();
+});
+
         plate: document.getElementById('new-car-plate').value.trim(), branch: document.getElementById('new-car-branch').value,
         type: document.getElementById('new-car-type').value.trim(), year: document.getElementById('new-car-year').value.trim(),
         chassis: document.getElementById('new-car-chassis').value.trim(), motor: document.getElementById('new-car-motor').value.trim(),
