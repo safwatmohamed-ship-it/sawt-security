@@ -268,4 +268,95 @@
         });
         const sortedBranches = Object.values(brMap).sort((a, b) => (b.maint + b.fuel) - (a.maint + a.fuel));
         currentBranchSummary = sortedBranches;
+document.querySelector('#branchTable tbody').innerHTML = sortedBranches.map(b => {
+            const tot = b.maint + b.fuel, avg = Math.round(tot / (b.cars.size || 1));
+            return `<tr><td><span class="badge-branch">${b.branch}</span></td><td>${b.cars.size}</td><td>${b.count}</td><td>${b.maint.toLocaleString()} ج.م</td><td style="color:#0284c7;">${b.liters.toFixed(1)} لتر</td><td style="color:#0284c7;"><b>${b.fuel.toLocaleString()} ج.م</b></td><td><b>${tot.toLocaleString()} ج.م</b></td><td>${avg.toLocaleString()} ج.م</td></tr>`;
+        }).join('');
 
+        const vMap = {};
+        fMaint.forEach(r => {
+            const code = String(r.car).trim(); if (!code) return;
+            if (!vMap[code]) { const cInfo = carsDB[code] || {}; vMap[code] = { car: code, plate: r.plate || cInfo.plate || '-', type: r.type || cInfo.type || '-', branch: r.branch || cInfo.branch || '-', count: 0, maint: 0, fills: 0, liters: 0, fuel: 0, kmLSum: 0, kmLCount: 0 }; }
+            vMap[code].count++; vMap[code].maint += (+r.oil || 0) + (+r.parts || 0) + (+r.labor || 0);
+        });
+        fFuel.forEach(f => {
+            const code = String(f.car).trim(); if (!code) return;
+            if (!vMap[code]) { const cInfo = carsDB[code] || {}; vMap[code] = { car: code, plate: f.plate || cInfo.plate || '-', type: cInfo.type || '-', branch: f.branch || cInfo.branch || '-', count: 0, maint: 0, fills: 0, liters: 0, fuel: 0, kmLSum: 0, kmLCount: 0 }; }
+            vMap[code].fills++; vMap[code].liters += (+f.liters || 0); vMap[code].fuel += (+f.total || (+f.cost + (+f.fees || 0)) || 0);
+            if (+f.kmPerLiter > 0) { vMap[code].kmLSum += (+f.kmPerLiter); vMap[code].kmLCount++; }
+        });
+        const sortedVehicles = Object.values(vMap).sort((a, b) => (b.maint + b.fuel) - (a.maint + a.fuel));
+        currentVehicleSummary = sortedVehicles;
+
+        document.querySelector('#vehicleTable tbody').innerHTML = sortedVehicles.map(v => {
+            const tot = v.maint + v.fuel, avgKmL = v.kmLCount > 0 ? (v.kmLSum / v.kmLCount).toFixed(2) : '-';
+            return `<tr><td><b>${v.car}</b></td><td>${v.plate}</td><td>${v.type}</td><td><span class="badge-branch">${v.branch}</span></td><td>${v.count}</td><td>${v.maint.toLocaleString()} ج.م</td><td>${v.fills}</td><td style="color:#0284c7;">${v.liters.toFixed(1)} لتر</td><td style="color:#16a34a;"><b>${avgKmL}</b></td><td style="color:#0284c7;"><b>${v.fuel.toLocaleString()} ج.م</b></td><td><b>${tot.toLocaleString()} ج.م</b></td></tr>`;
+        }).join('');
+
+        renderCharts(sortedMonths, sortedBranches, { fuel: tFuel, oil: tOil, parts: tParts, labor: tLabor });
+    }
+
+    function renderCharts(months, branches, totals) {
+        if (monthlyChartInstance) monthlyChartInstance.destroy();
+        monthlyChartInstance = new Chart(document.getElementById('monthlyChart'), {
+            type: 'bar',
+            data: {
+                labels: months.map(m => formatMonthLabel(m.ym)),
+                datasets: [
+                    { label: '⛽ وقود', data: months.map(m => m.fuel), backgroundColor: '#0284c7', stack: 'cost' },
+                    { label: 'زيوت وفلاتر', data: months.map(m => m.oil), backgroundColor: '#16a34a', stack: 'cost' },
+                    { label: 'قطع غيار', data: months.map(m => m.parts), backgroundColor: '#ea580c', stack: 'cost' },
+                    { label: 'مصنعية', data: months.map(m => m.labor), backgroundColor: '#7c3aed', stack: 'cost' }
+                ]
+            },
+            options: { responsive: true, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+        });
+
+        if (branchChartInstance) branchChartInstance.destroy();
+        branchChartInstance = new Chart(document.getElementById('branchChart'), {
+            type: 'bar',
+            data: {
+                labels: branches.map(b => b.branch),
+                datasets: [
+                    { label: 'إجمالي الصيانة', data: branches.map(b => b.maint), backgroundColor: '#2563eb' },
+                    { label: 'إجمالي الوقود', data: branches.map(b => b.fuel), backgroundColor: '#0284c7' }
+                ]
+            },
+            options: { responsive: true, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+        });
+
+        if (pieChartInstance) pieChartInstance.destroy();
+        pieChartInstance = new Chart(document.getElementById('costPieChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['وقود', 'زيوت وفلاتر', 'قطع غيار', 'مصنعية'],
+                datasets: [{ data: [totals.fuel, totals.oil, totals.parts, totals.labor], backgroundColor: ['#0284c7', '#16a34a', '#ea580c', '#7c3aed'] }]
+            },
+            options: { responsive: true }
+        });
+    }
+
+    function exportToExcel() {
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(currentVehicleSummary.map(v => ({
+            "كود السيارة": v.car, "رقم اللوحة": v.plate, "النوع": v.type, "الفرع": v.branch, "حركات الصيانة": v.count,
+            "إجمالي الصيانة": v.maint, "عدد التفويلات": v.fills, "إجمالي اللترات": +v.liters.toFixed(2),
+            "متوسط كم/لتر": v.kmLCount > 0 ? +(v.kmLSum / v.kmLCount).toFixed(2) : 0, "تكلفة الوقود": v.fuel, "الإجمالي الشامل": v.maint + v.fuel
+        }))), "ملخص السيارات");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(currentBranchSummary.map(b => ({
+            "الفرع": b.branch, "السيارات النشطة": b.cars.size, "حركات الصيانة": b.count, "إجمالي الصيانة": b.maint,
+            "لترات الوقود": +b.liters.toFixed(2), "تكلفة الوقود": b.fuel, "الإجمالي الشامل": b.maint + b.fuel
+        }))), "ملخص الفروع");
+        if (currentFilteredFuel.length > 0) {
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(currentFilteredFuel.map(f => ({
+                "رقم الفاتورة": f.invoiceId, "التاريخ": f.date, "كود السيارة": f.car, "اللوحة": f.plate, "الفرع": f.branch,
+                "نوع الوقود": f.fuelType, "سعر اللتر": f.price, "اللترات": f.liters, "التكلفة": f.cost, "رسوم الخدمة": f.fees, "الإجمالي": f.total, "العداد": f.km, "كم/لتر": f.kmPerLiter
+            }))), "سجل الوقود تفصيلي");
+        }
+        XLSX.writeFile(wb, "SWAT_Fleet_Analytics_" + new Date().toISOString().slice(0, 10) + ".xlsx");
+    }
+
+    syncOnline();
+</script>
+</body>
+</html>
