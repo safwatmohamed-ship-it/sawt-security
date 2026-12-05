@@ -112,14 +112,121 @@ async function sendToServer(payload) {
     await fetch(API_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
     setTimeout(syncOnline, 1800);
 }
+(function(){
+    var s1 = document.createElement('script');
+    s1.src = 'https://cdnjs.' + 'https://cloudflare.com';
+    s1.onerror = function() {
+        var s2 = document.createElement('script');
+        s2.src = 'https://unpkg.' + 'com/xlsx@0.18.5/dist/xlsx.full.min.js';
+        document.head.appendChild(s2);
+    };
+    document.head.appendChild(s1);
+})();
 
-function importPetroAppExcel(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    if (typeof XLSX === 'undefined') {
-        alert("مكتبة قراءة الإكسل غير محملة، تأكد من الاتصال بالإنترنت وأعد تحميل الصفحة.");
+function parseCSVRows(text) {
+    const lines = text.replace(/\r/g, '').split('\n').filter(l => l.trim());
+    const sep = (lines[0] && lines[0].includes(';')) ? ';' : ',';
+    return lines.map(line => {
+        const res = []; let cur = '', inQ = false;
+        for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') { inQ = !inQ; }
+            else if (ch === sep && !inQ) { res.push(cur.trim()); cur = ''; }
+            else { cur += ch; }
+        }
+        res.push(cur.trim());
+        return res;
+    });
+}
+
+function processFuelGrid(rows, fileInput) {
+    let headerIdx = rows.findIndex(r => r.some(cell => String(cell).includes("رقم الفاتورة") || String(cell).includes("الرقم الداخلي")));
+    if (headerIdx === -1) headerIdx = 1;
+
+    const headers = rows[headerIdx].map(h => String(h).trim());
+    const getCol = (names) => headers.findIndex(h => names.some(n => h.includes(n)));
+
+    const idxInv   = getCol(["رقم الفاتورة", "الفاتورة"]);
+    const idxBr    = getCol(["الفرع"]);
+    const idxVeh   = getCol(["المركبة", "اللوحة"]);
+    const idxCode  = getCol(["الرقم الداخلي", "الكود"]);
+    const idxType  = getCol(["نوع الوقود"]);
+    const idxPrice = getCol(["سعر الوقود", "السعر"]);
+    const idxKmL   = getCol(["ك/لتر", "كم/لتر"]);
+    const idxL100  = getCol(["لتر/١٠٠", "لتر/100"]);
+    const idxCost  = getCol(["التكلفة"]);
+    const idxFees  = getCol(["رسوم الخدمة", "الرسوم"]);
+    const idxLit   = getCol(["عدد اللترات", "اللترات"]);
+    const idxKm    = getCol(["عداد الكيلومتر", "العداد"]);
+    const idxDate  = getCol(["التاريخ"]);
+
+    const existingSet = new Set(fuelRecords.map(f => String(f.invoiceId).trim()));
+    const parsedRows = [];
+    let skippedDup = 0;
+
+    for (let i = headerIdx + 1; i < rows.length; i++) {
+        const r = rows[i];
+        const invId = String(r[idxInv > -1 ? idxInv : 0] || "").trim();
+        if (!invId || invId.includes("الإجمالي") || invId.includes("المجموع")) continue;
+        if (existingSet.has(invId)) { skippedDup++; continue; }
+
+        const carCode = String(r[idxCode > -1 ? idxCode : 3] || "").trim();
+        const carInfo = carsDB[carCode];
+        const plate = carInfo ? carInfo.plate : String(r[idxVeh > -1 ? idxVeh : 2] || "").trim();
+        const branch = (carInfo && carInfo.branch) ? carInfo.branch : String(r[idxBr > -1 ? idxBr : 1] || "").trim();
+
+        const cost = parseFloat(String(r[idxCost > -1 ? idxCost : 8]).replace(/,/g, '')) || 0;
+        const fees = parseFloat(String(r[idxFees > -1 ? idxFees : 9]).replace(/,/g, '')) || 0;
+        const liters = parseFloat(String(r[idxLit > -1 ? idxLit : 10]).replace(/,/g, '')) || 0;
+        const price = parseFloat(String(r[idxPrice > -1 ? idxPrice : 5]).replace(/,/g, '')) || 0;
+        const km = parseFloat(String(r[idxKm > -1 ? idxKm : 11]).replace(/,/g, '')) || 0;
+        const kmPerLiter = parseFloat(String(r[idxKmL > -1 ? idxKmL : 6]).replace(/,/g, '')) || 0;
+        const literPer100Km = parseFloat(String(r[idxL100 > -1 ? idxL100 : 7]).replace(/,/g, '')) || 0;
+        const dateStr = normalizeDate(r[idxDate > -1 ? idxDate : 12]);
+
+        parsedRows.push({
+            invoiceId: invId, date: dateStr, car: carCode, plate: plate, branch: branch,
+            fuelType: String(r[idxType > -1 ? idxType : 4] || "").trim(),
+            price: price, liters: liters, cost: cost, fees: fees, total: +(cost + fees).toFixed(2),
+            km: km, kmPerLiter: kmPerLiter, literPer100Km: literPer100Km
+        });
+        existingSet.add(invId);
+    }
+
+    if (fileInput) fileInput.value = "";
+    if (parsedRows.length === 0) {
+        alert(skippedDup > 0 ? `جميع الفواتير في الشيت (${skippedDup} فاتورة) مسجلة مسبقاً في السيستم!` : "لم يتم العثور على حركات وقود صالحة داخل الملف.");
         return;
     }
+    if (confirm(`تم قراءة ${parsedRows.length} حركة وقود جديدة بنجاح` + (skippedDup ? ` (تم تجاهل ${skippedDup} مكررة)` : ``) + `.\nهل تريد حفظها ومزامنتها مع السيستم الآن؟`)) {
+        fuelRecords = [...parsedRows, ...fuelRecords];
+        renderTable();
+        sendToServer({ action: "import_fuel", rows: parsedRows });
+        alert("جاري رفع حركات الوقود على السيرفر، ستظهر في الصفحة الرئيسية والتحليلات فوراً ✓");
+    }
+}
+
+function importPetroAppExcel(event) {
+    const fileInput = event.target;
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    if (file.name.toLowerCase().endsWith('.csv')) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try { processFuelGrid(parseCSVRows(e.target.result), fileInput); }
+            catch (err) { alert("خطأ في قراءة ملف CSV: " + err.message); }
+        };
+        reader.readAsText(file, 'UTF-8');
+        return;
+    }
+
+    if (typeof XLSX === 'undefined') {
+        alert("تعذر تحميل مكتبة الإكسل من الإنترنت على شبكتك.\n\nالحل السريع في ثانيتين: افتح شيت بترو آب في الإكسل واعمله (Save As -> CSV UTF-8) وارفعه هنا، هيشتغل معاك فوراً بدون إنترنت!");
+        fileInput.value = "";
+        return;
+    }
+
     const reader = new FileReader();
     reader.onload = function(e) {
         try {
@@ -127,94 +234,11 @@ function importPetroAppExcel(event) {
             const workbook = XLSX.read(data, { type: 'array', cellDates: true });
             const sheet = workbook.Sheets[workbook.SheetNames[0]];
             const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-
-            let headerIdx = rows.findIndex(r => r.some(cell => String(cell).includes("رقم الفاتورة") || String(cell).includes("الرقم الداخلي")));
-            if (headerIdx === -1) headerIdx = 1;
-
-            const headers = rows[headerIdx].map(h => String(h).trim());
-            const getCol = (names) => headers.findIndex(h => names.some(n => h.includes(n)));
-
-            const idxInv   = getCol(["رقم الفاتورة", "الفاتورة"]);
-            const idxBr    = getCol(["الفرع"]);
-            const idxVeh   = getCol(["المركبة", "اللوحة"]);
-            const idxCode  = getCol(["الرقم الداخلي", "الكود"]);
-            const idxType  = getCol(["نوع الوقود"]);
-            const idxPrice = getCol(["سعر الوقود", "السعر"]);
-            const idxKmL   = getCol(["ك/لتر", "كم/لتر"]);
-            const idxL100  = getCol(["لتر/١٠٠", "لتر/100"]);
-            const idxCost  = getCol(["التكلفة"]);
-            const idxFees  = getCol(["رسوم الخدمة", "الرسوم"]);
-            const idxLit   = getCol(["عدد اللترات", "اللترات"]);
-            const idxKm    = getCol(["عداد الكيلومتر", "العداد"]);
-            const idxDate  = getCol(["التاريخ"]);
-
-            const existingSet = new Set(fuelRecords.map(f => String(f.invoiceId).trim()));
-            const parsedRows = [];
-            let skippedDup = 0;
-
-            for (let i = headerIdx + 1; i < rows.length; i++) {
-                const r = rows[i];
-                const invId = String(r[idxInv > -1 ? idxInv : 0] || "").trim();
-                if (!invId || invId.includes("الإجمالي") || invId.includes("المجموع")) continue;
-
-                if (existingSet.has(invId)) {
-                    skippedDup++;
-                    continue;
-                }
-
-                const carCode = String(r[idxCode > -1 ? idxCode : 3] || "").trim();
-                const carInfo = carsDB[carCode];
-                const plate = carInfo ? carInfo.plate : String(r[idxVeh > -1 ? idxVeh : 2] || "").trim();
-                const branch = (carInfo && carInfo.branch) ? carInfo.branch : String(r[idxBr > -1 ? idxBr : 1] || "").trim();
-
-                const cost = parseFloat(r[idxCost > -1 ? idxCost : 8]) || 0;
-                const fees = parseFloat(r[idxFees > -1 ? idxFees : 9]) || 0;
-                const liters = parseFloat(r[idxLit > -1 ? idxLit : 10]) || 0;
-                const price = parseFloat(r[idxPrice > -1 ? idxPrice : 5]) || 0;
-                const km = parseFloat(r[idxKm > -1 ? idxKm : 11]) || 0;
-                const kmPerLiter = parseFloat(r[idxKmL > -1 ? idxKmL : 6]) || 0;
-                const literPer100Km = parseFloat(r[idxL100 > -1 ? idxL100 : 7]) || 0;
-                const dateStr = normalizeDate(r[idxDate > -1 ? idxDate : 12]);
-
-                parsedRows.push({
-                    invoiceId: invId,
-                    date: dateStr,
-                    car: carCode,
-                    plate: plate,
-                    branch: branch,
-                    fuelType: String(r[idxType > -1 ? idxType : 4] || "").trim(),
-                    price: price,
-                    liters: liters,
-                    cost: cost,
-                    fees: fees,
-                    total: +(cost + fees).toFixed(2),
-                    km: km,
-                    kmPerLiter: kmPerLiter,
-                    literPer100Km: literPer100Km
-                });
-                existingSet.add(invId);
-            }
-
-            event.target.value = "";
-            if (parsedRows.length === 0) {
-                alert(skippedDup > 0
-                    ? `جميع الفواتير في الشيت (${skippedDup} فاتورة) مسجلة مسبقاً في السيستم!`
-                    : "لم يتم العثور على حركات وقود صالحة داخل الملف.");
-                return;
-            }
-
-            if (confirm(`تم قراءة ${parsedRows.length} حركة وقود جديدة بنجاح` + (skippedDup ? ` (تم تجاهل ${skippedDup} مكررة)` : ``) + `.\nهل تريد حفظها ومزامنتها مع السيستم الآن؟`)) {
-                fuelRecords = [...parsedRows, ...fuelRecords];
-                renderTable();
-                sendToServer({ action: "import_fuel", rows: parsedRows });
-                alert("جاري رفع حركات الوقود على السيرفر، ستظهر في الصفحة الرئيسية والتحليلات فوراً ✓");
-            }
+            processFuelGrid(rows, fileInput);
         } catch (err) {
             alert("حدث خطأ أثناء قراءة شيت بترو آب: " + err.message);
         }
-
-
-         };
+    };
     reader.readAsArrayBuffer(file);
 }
 
