@@ -352,3 +352,143 @@ function printMaintenanceOrder(id) {
         '<tr style="background:#0f172a; color:white;"><th style="padding:10px; border:1px solid #0f172a;">تكلفة الزيوت والفلاتر</th><th style="padding:10px; border:1px solid #0f172a;">تكلفة قطع الغيار</th><th style="padding:10px; border:1px solid #0f172a;">تكلفة المصنعية</th><th style="padding:10px; border:1px solid #0f172a;">الإجمالي الكلي</th></tr>' +
         '<tr><td style="padding:12px; border:1px solid #cbd5e1;">' + r.oil + ' ج.م</td><td style="padding:12px; border:1px solid #cbd5e1;">' + r.parts + ' ج.م</td><td style="padding:12px; border:1px solid #cbd5e1;">' + r.labor + ' ج.م</td><td style="padding:12px; border:1px solid #cbd5e1; font-size:16px;"><b>' + total + ' ج.م</b></td></tr></table>' +
         '<div style="display:flex; justify-content:space-between; text-align:center; margin-top:40px;">' +
+<div><b>توقيع مشرف الحركة</b><br><br>......................</div><div><b>توقيع مدير الصيانة</b><br><br>......................</div><div><b>اعتماد الإدارة المالية</b><br><br>......................</div></div></div>';
+    window.print(); pa.style.display = 'none';
+}
+
+function getMonthlyFilteredRecords() {
+    const monthVal = document.getElementById('report-month')?.value;
+    if (!monthVal) return [];
+    return records.filter(r => isBranchAllowed(r.branch) && normalizeDate(r.date).startsWith(monthVal));
+}
+
+function getMonthlyFilteredFuel() {
+    const monthVal = document.getElementById('report-month')?.value;
+    if (!monthVal) return [];
+    return fuelRecords.filter(f => isBranchAllowed(f.branch) && normalizeDate(f.date).startsWith(monthVal));
+}
+
+function generateMonthlyReport() {
+    const monthVal = document.getElementById('report-month').value;
+    const container = document.getElementById('monthly-report-content');
+    if (!monthVal) return;
+
+    const filtered = getMonthlyFilteredRecords();
+    const filteredFuel = getMonthlyFilteredFuel();
+
+    const byBranch = {};
+    let gOil = 0, gParts = 0, gLabor = 0;
+
+    filtered.forEach(r => {
+        if (!byBranch[r.branch]) byBranch[r.branch] = { count: 0, oil: 0, parts: 0, labor: 0, fuelCost: 0, fuelLiters: 0 };
+        byBranch[r.branch].count++;
+        byBranch[r.branch].oil += (+r.oil || 0);
+        byBranch[r.branch].parts += (+r.parts || 0);
+        byBranch[r.branch].labor += (+r.labor || 0);
+        gOil += (+r.oil || 0); gParts += (+r.parts || 0); gLabor += (+r.labor || 0);
+    });
+
+    let gFuelCost = 0, gFuelLiters = 0;
+    const fuelByCar = {};
+
+    filteredFuel.forEach(f => {
+        const br = f.branch || 'غير محدد';
+        if (!byBranch[br]) byBranch[br] = { count: 0, oil: 0, parts: 0, labor: 0, fuelCost: 0, fuelLiters: 0 };
+        const cost = (+f.total || (+f.cost + (+f.fees || 0)) || 0);
+        const lit = (+f.liters || 0);
+        byBranch[br].fuelCost += cost;
+        byBranch[br].fuelLiters += lit;
+        gFuelCost += cost;
+        gFuelLiters += lit;
+
+        const code = String(f.car || f.plate || 'غير معروف').trim();
+        if (!fuelByCar[code]) {
+            const cInfo = carsDB[code] || {};
+            fuelByCar[code] = {
+                car: code, plate: f.plate || cInfo.plate || '-', branch: br, fuelType: f.fuelType || '-',
+                fills: 0, liters: 0, cost: 0, kmLSum: 0, kmLCount: 0, minKm: Infinity, maxKm: 0
+            };
+        }
+        fuelByCar[code].fills++;
+        fuelByCar[code].liters += lit;
+        fuelByCar[code].cost += cost;
+        if (+f.kmPerLiter > 0) { fuelByCar[code].kmLSum += (+f.kmPerLiter); fuelByCar[code].kmLCount++; }
+        if (+f.km > 0) {
+            if (+f.km < fuelByCar[code].minKm) fuelByCar[code].minKm = +f.km;
+            if (+f.km > fuelByCar[code].maxKm) fuelByCar[code].maxKm = +f.km;
+        }
+    });
+
+    if (filtered.length === 0 && filteredFuel.length === 0) {
+        container.innerHTML = '<div style="padding:20px; text-align:center; color:#64748b; background:#f8fafc; border-radius:8px;">لا توجد حركات صيانة أو وقود مسجلة في شهر <b>' + monthVal + '</b></div>';
+        return;
+    }
+
+    let html = '<h4 style="margin:10px 0; color:#0f172a;">أولاً: ملخص التكاليف الشامل حسب الفرع (صيانة + وقود) — شهر ' + monthVal + '</h4>' +
+        '<div class="table-container" style="margin-bottom:22px;"><table><thead><tr><th>الفرع</th><th>حركات الصيانة</th><th>زيوت</th><th>قطع غيار</th><th>مصنعية</th><th>إجمالي الصيانة</th><th>لترات الوقود</th><th>تكلفة الوقود</th><th>الإجمالي الشامل</th></tr></thead><tbody>';
+    Object.keys(byBranch).forEach(b => {
+        const d = byBranch[b];
+        const maintTot = d.oil + d.parts + d.labor;
+        html += '<tr><td><b>' + b + '</b></td><td>' + d.count + '</td><td>' + d.oil.toLocaleString() + '</td><td>' + d.parts.toLocaleString() + '</td><td>' + d.labor.toLocaleString() + '</td><td><b>' + maintTot.toLocaleString() + ' ج.م</b></td><td style="color:#0284c7;">' + d.fuelLiters.toFixed(1) + ' لتر</td><td style="color:#0284c7;"><b>' + d.fuelCost.toLocaleString() + ' ج.م</b></td><td style="background:#f0fdf4;"><b>' + (maintTot + d.fuelCost).toLocaleString() + ' ج.م</b></td></tr>';
+    });
+    const grandMaint = gOil + gParts + gLabor;
+    html += '<tr style="background:#e0e7ff; font-weight:bold;"><td>الإجمالي العام</td><td>' + filtered.length + '</td><td>' + gOil.toLocaleString() + '</td><td>' + gParts.toLocaleString() + '</td><td>' + gLabor.toLocaleString() + '</td><td>' + grandMaint.toLocaleString() + ' ج.م</td><td>' + gFuelLiters.toFixed(1) + ' لتر</td><td>' + gFuelCost.toLocaleString() + ' ج.م</td><td>' + (grandMaint + gFuelCost).toLocaleString() + ' ج.م</td></tr></tbody></table></div>';
+
+    html += '<h4 style="margin:14px 0 8px; color:#0284c7;">⛽ ثانياً: ملخص استهلاك الوقود لكل سيارة — شهر ' + monthVal + ' (' + filteredFuel.length + ' تفويلة)</h4>';
+    const carList = Object.values(fuelByCar).sort((a, b) => b.cost - a.cost);
+    if (carList.length === 0) {
+        html += '<div style="padding:12px; background:#f8fafc; border-radius:8px; color:#64748b; margin-bottom:20px;">لا توجد بيانات وقود مرفوعة من بترو آب لهذا الشهر.</div>';
+    } else {
+        html += '<div class="table-container" style="margin-bottom:22px;"><table><thead><tr><th>كود السيارة</th><th>رقم اللوحة</th><th>الفرع</th><th>نوع الوقود</th><th>عدد التفويلات</th><th>إجمالي اللترات</th><th>متوسط الاستهلاك (كم/لتر)</th><th>المسافة المقطوعة (كم)</th><th>إجمالي تكلفة الوقود</th></tr></thead><tbody>';
+        carList.forEach(c => {
+            const avgKmL = c.kmLCount > 0 ? (c.kmLSum / c.kmLCount).toFixed(2) + ' كم/لتر' : '-';
+            const dist = (c.maxKm > c.minKm && c.minKm !== Infinity) ? (c.maxKm - c.minKm).toLocaleString() + ' كم' : '-';
+            html += '<tr><td><span class="badge">' + c.car + '</span></td><td>' + c.plate + '</td><td>' + c.branch + '</td><td>' + c.fuelType + '</td><td>' + c.fills + '</td><td><b>' + c.liters.toFixed(1) + ' لتر</b></td><td style="color:#16a34a;"><b>' + avgKmL + '</b></td><td>' + dist + '</td><td style="color:#0284c7;"><b>' + c.cost.toLocaleString() + ' ج.م</b></td></tr>';
+        });
+        html += '<tr style="background:#e0f2fe; font-weight:bold;"><td colspan="4">إجمالي استهلاك الوقود للأسطول</td><td>' + filteredFuel.length + '</td><td>' + gFuelLiters.toFixed(1) + ' لتر</td><td>—</td><td>—</td><td>' + gFuelCost.toLocaleString() + ' ج.م</td></tr></tbody></table></div>';
+    }
+
+    html += '<h4 style="margin:14px 0 8px; color:#0f172a;">🔧 ثالثاً: بيان تفصيلي لحركات صيانة الشهر</h4>';
+    if (filtered.length === 0) {
+        html += '<div style="padding:12px; background:#f8fafc; border-radius:8px; color:#64748b;">لا توجد حركات صيانة في هذا الشهر.</div>';
+    } else {
+        html += '<div class="table-container"><table><thead><tr><th>التاريخ</th><th>الكود</th><th>اللوحة</th><th>الفرع</th><th>العداد</th><th>البيان</th><th>زيوت</th><th>قطع غيار</th><th>مصنعية</th><th>الإجمالي</th></tr></thead><tbody>';
+        filtered.forEach(r => {
+            const tot = (+r.oil || 0) + (+r.parts || 0) + (+r.labor || 0);
+            html += '<tr><td>' + normalizeDate(r.date) + '</td><td>' + r.car + '</td><td>' + r.plate + '</td><td>' + r.branch + '</td><td>' + r.km + '</td><td>' + r.desc + '</td><td>' + r.oil + '</td><td>' + r.parts + '</td><td>' + r.labor + '</td><td><b>' + tot + '</b></td></tr>';
+        });
+        html += '</tbody></table></div>';
+    }
+    container.innerHTML = html;
+}
+
+function exportMonthlyCSV() {
+    const monthVal = document.getElementById('report-month')?.value || 'month';
+    const filtered = getMonthlyFilteredRecords();
+    const filteredFuel = getMonthlyFilteredFuel();
+    if (filtered.length === 0 && filteredFuel.length === 0) { alert('لا توجد بيانات لتصديرها في هذا الشهر'); return; }
+    let csvRows = [];
+    if (filtered.length > 0) {
+        csvRows.push("=== أولاً: حركات الصيانة ===");
+        csvRows.push(["التاريخ","الكود","اللوحة","النوع","الفرع","العداد","البيان","زيوت","قطع غيار","مصنعية","الإجمالي"].join(","));
+        filtered.forEach(r => { csvRows.push([normalizeDate(r.date), r.car, r.plate, r.type, r.branch, r.km, r.desc, r.oil, r.parts, r.labor, ((+r.oil||0) + (+r.parts||0) + (+r.labor||0))].map(v => '"' + v + '"').join(",")); });
+    }
+    if (filteredFuel.length > 0) {
+        csvRows.push("", "=== ثانياً: حركات الوقود (بترو آب) ===");
+        csvRows.push(["رقم الفاتورة","التاريخ","كود السيارة","اللوحة","الفرع","نوع الوقود","سعر اللتر","اللترات","التكلفة","رسوم الخدمة","الإجمالي","العداد","كم/لتر"].join(","));
+        filteredFuel.forEach(f => { csvRows.push([f.invoiceId, normalizeDate(f.date), f.car, f.plate, f.branch, f.fuelType, f.price, f.liters, f.cost, f.fees, f.total, f.km, f.kmPerLiter].map(v => '"' + v + '"').join(",")); });
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(["\uFEFF" + csvRows.join("\n")], { type: 'text/csv;charset=utf-8;' })); a.download = 'swat-monthly-report-' + monthVal + '.csv'; a.click();
+}
+
+function printMonthlyReport() {
+    const pa = document.getElementById('print-area');
+    pa.style.display = 'block';
+    pa.innerHTML = '<div style="direction:rtl; font-family:Tahoma,sans-serif; padding:20px;"><div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:20px;"><h2>شركة سوات — التقرير الشهري الشامل (صيانة + وقود)</h2><img src="logo.png" onerror="this.style.display=\'none\'" style="height:55px;"></div>' + document.getElementById('monthly-report-content').innerHTML + '</div>';
+    window.print(); pa.style.display = 'none';
+}
+
+document.getElementById('form-pass')?.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const p1v = document.getElementById('new-pass-1').value.trim(), p2v = document.getElementById('new-pass-2').value.trim();
+    if (p1v !== p2v) { alert('كلمتا المرور غير متطابقتين!'); return; }
