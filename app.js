@@ -352,7 +352,7 @@ function printMaintenanceOrder(id) {
         '<tr style="background:#0f172a; color:white;"><th style="padding:10px; border:1px solid #0f172a;">تكلفة الزيوت والفلاتر</th><th style="padding:10px; border:1px solid #0f172a;">تكلفة قطع الغيار</th><th style="padding:10px; border:1px solid #0f172a;">تكلفة المصنعية</th><th style="padding:10px; border:1px solid #0f172a;">الإجمالي الكلي</th></tr>' +
         '<tr><td style="padding:12px; border:1px solid #cbd5e1;">' + r.oil + ' ج.م</td><td style="padding:12px; border:1px solid #cbd5e1;">' + r.parts + ' ج.م</td><td style="padding:12px; border:1px solid #cbd5e1;">' + r.labor + ' ج.م</td><td style="padding:12px; border:1px solid #cbd5e1; font-size:16px;"><b>' + total + ' ج.م</b></td></tr></table>' +
         '<div style="display:flex; justify-content:space-between; text-align:center; margin-top:40px;">' +
-<div><b>توقيع مشرف الحركة</b><br><br>......................</div><div><b>توقيع مدير الصيانة</b><br><br>......................</div><div><b>اعتماد الإدارة المالية</b><br><br>......................</div></div></div>';
+'<div><b>توقيع مشرف الحركة</b><br><br>......................</div><div><b>توقيع مدير الصيانة</b><br><br>......................</div><div><b>اعتماد الإدارة المالية</b><br><br>......................</div></div></div>';
     window.print(); pa.style.display = 'none';
 }
 
