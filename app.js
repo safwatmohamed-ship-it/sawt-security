@@ -211,3 +211,144 @@ function importPetroAppExcel(event) {
         } catch (err) {
             alert("حدث خطأ أثناء قراءة شيت بترو آب: " + err.message);
         }
+
+
+         };
+    reader.readAsArrayBuffer(file);
+}
+
+function startApp() {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app-container').style.display = 'block';
+    const dt = document.getElementById('in-date'); if (dt) dt.valueAsDate = new Date();
+    const rm = document.getElementById('report-month'); if (rm) rm.value = new Date().toISOString().slice(0, 7);
+    const isAdmin = currentUser && currentUser.role === 'admin';
+    const bLabel = (currentUser.branch && currentUser.branch !== 'الكل') ? ' — ' + currentUser.branch : '';
+    document.getElementById('user-badge').innerText = currentUser.name + bLabel;
+    document.querySelectorAll('.admin-only').forEach(el => el.style.display = isAdmin ? 'inline-block' : 'none');
+    updateBranchesUI(); renderTable(); renderCarsDirectory(); renderUsersTable(); checkAllAlerts();
+}
+
+function logout() { sessionStorage.removeItem('swat_user'); location.reload(); }
+
+function openPanel(id) {
+    ['add-form','cars-list-panel','add-car-form','add-branch-form','users-panel','monthly-report-panel','pass-panel'].forEach(p => {
+        const el = document.getElementById(p);
+        if (el) el.style.display = (p === id && el.style.display !== 'block') ? 'block' : 'none';
+    });
+    if (id === 'monthly-report-panel') generateMonthlyReport();
+    if (id === 'users-panel') { updateBranchesUI(); renderUsersTable(); }
+}
+
+function closePanels() {
+    ['add-form','cars-list-panel','add-car-form','add-branch-form','users-panel','monthly-report-panel','pass-panel'].forEach(p => {
+        const el = document.getElementById(p);
+        if (el) el.style.display = 'none';
+    });
+    document.getElementById('form-maint')?.reset();
+    const dt = document.getElementById('in-date'); if (dt) dt.valueAsDate = new Date();
+    const editRec = document.getElementById('edit-record-id'); if (editRec) editRec.value = "";
+    document.getElementById('form-car')?.reset();
+    const editCar = document.getElementById('edit-car-old-code'); if (editCar) editCar.value = "";
+    const carTitle = document.getElementById('car-form-title'); if (carTitle) carTitle.innerText = "إضافة / تعديل بيانات سيارة";
+}
+
+function updateBranchesUI() {
+    const allowed = getUserAllowedBranches();
+    const listToShow = allowed ? allowed : branchesDB;
+    const opts = listToShow.map(b => '<option value="' + b + '">' + b + '</option>').join('');
+    document.querySelectorAll('.branch-select').forEach(s => s.innerHTML = opts);
+    const fb = document.getElementById('filter-branch');
+    if (fb) fb.innerHTML = (allowed && allowed.length === 1) ? opts : '<option value="">كل الفروع المتاحة</option>' + opts;
+    const uBox = document.getElementById('u-branches-box');
+    if (uBox) {
+        uBox.innerHTML = '<label><input type="checkbox" value="الكل" onchange="toggleAllBranches(this)"> <b>كل الفروع</b></label>' +
+            branchesDB.map(b => '<label><input type="checkbox" class="u-branch-chk" value="' + b + '"> ' + b + '</label>').join('');
+    }
+}
+
+function toggleAllBranches(allChk) {
+    document.querySelectorAll('.u-branch-chk').forEach(c => { c.checked = allChk.checked; c.disabled = allChk.checked; });
+}
+
+document.getElementById('in-car')?.addEventListener('input', function() {
+    const c = carsDB[this.value.trim()];
+    document.getElementById('in-plate').value = c ? c.plate : 'غير مسجل';
+    document.getElementById('in-model').value = c ? ((c.type || '') + (c.year ? ' (' + c.year + ')' : '')) : 'غير مسجل';
+    if (c && branchesDB.includes(c.branch)) {
+        const inB = document.getElementById('in-branch');
+        if (inB && [...inB.options].some(o => o.value === c.branch)) inB.value = c.branch;
+    }
+});
+
+document.getElementById('form-maint')?.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const editId = document.getElementById('edit-record-id').value;
+    const code = document.getElementById('in-car').value.trim();
+    const c = carsDB[code] || { plate: 'غير مسجل', type: '-' };
+    const selectedBranch = document.getElementById('in-branch').value;
+    if (!isBranchAllowed(selectedBranch)) { alert('غير مسموح لك بتسجيل صيانة لفرع: ' + selectedBranch); return; }
+    const rec = {
+        id: editId || Date.now(), car: code, plate: c.plate, type: c.type || '-', branch: selectedBranch,
+        date: normalizeDate(document.getElementById('in-date').value), oil: +document.getElementById('in-oil').value || 0,
+        parts: +document.getElementById('in-parts').value || 0, labor: +document.getElementById('in-labor').value || 0,
+        km: document.getElementById('in-km').value || '-', invoiceUrl: document.getElementById('in-invoice').value.trim(),
+        desc: document.getElementById('in-desc').value, by: currentUser.name
+    };
+    if (editId) {
+        const idx = records.findIndex(r => String(r.id) === String(editId));
+        if (idx > -1) records[idx] = rec;
+        sendToServer({ action: "edit_record", record: rec });
+    } else {
+        records.unshift(rec);
+        sendToServer({ action: "add_record", record: rec });
+    }
+    closePanels(); renderTable(); checkAllAlerts();
+});
+
+function startEditRecord(id) {
+    const r = records.find(x => String(x.id) === String(id));
+    if (!r) return;
+    document.getElementById('add-form').style.display = 'block';
+    document.getElementById('edit-record-id').value = r.id;
+    document.getElementById('in-car').value = r.car;
+    document.getElementById('in-plate').value = r.plate;
+    document.getElementById('in-model').value = r.type;
+    document.getElementById('in-branch').value = r.branch;
+    document.getElementById('in-date').value = normalizeDate(r.date);
+    document.getElementById('in-oil').value = r.oil;
+    document.getElementById('in-parts').value = r.parts;
+    document.getElementById('in-labor').value = r.labor;
+    document.getElementById('in-km').value = r.km === '-' ? '' : r.km;
+    document.getElementById('in-invoice').value = r.invoiceUrl || '';
+    document.getElementById('in-desc').value = r.desc;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function deleteRecord(id) {
+    if (confirm('هل أنت متأكد من حذف هذه الصيانة نهائياً؟')) {
+        records = records.filter(r => String(r.id) !== String(id));
+        renderTable(); checkAllAlerts(); sendToServer({ action: "delete_record", id: id });
+    }
+}
+
+function printMaintenanceOrder(id) {
+    const r = records.find(x => String(x.id) === String(id));
+    if (!r) return;
+    const total = (+r.oil || 0) + (+r.parts || 0) + (+r.labor || 0);
+    const pa = document.getElementById('print-area');
+    pa.style.display = 'block';
+    pa.innerHTML = '<div style="direction:rtl; font-family:Tahoma,sans-serif; border:2px solid #0f172a; padding:25px; border-radius:12px;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0f172a; padding-bottom:15px; margin-bottom:20px;">' +
+        '<div><h2 style="margin:0; color:#0f172a;">شركة سوات للأمن والحراسة ونقل الأموال</h2><p style="margin:5px 0 0; color:#475569;">إدارة الحركة وصيانة الأسطول — إذن صرف وأمر شغل صيانة</p></div>' +
+        '<img src="logo.png" onerror="this.style.display=\'none\'" style="height:65px;"></div>' +
+        '<table style="width:100%; border-collapse:collapse; margin-bottom:20px; font-size:14px;">' +
+        '<tr><td style="border:1px solid #cbd5e1; padding:10px; background:#f8fafc; width:20%;"><b>رقم الإذن:</b></td><td style="border:1px solid #cbd5e1; padding:10px;">' + r.id + '</td><td style="border:1px solid #cbd5e1; padding:10px; background:#f8fafc; width:20%;"><b>التاريخ:</b></td><td style="border:1px solid #cbd5e1; padding:10px;">' + normalizeDate(r.date) + '</td></tr>' +
+        '<tr><td style="border:1px solid #cbd5e1; padding:10px; background:#f8fafc;"><b>كود السيارة:</b></td><td style="border:1px solid #cbd5e1; padding:10px;">' + r.car + '</td><td style="border:1px solid #cbd5e1; padding:10px; background:#f8fafc;"><b>رقم اللوحة:</b></td><td style="border:1px solid #cbd5e1; padding:10px;">' + r.plate + '</td></tr>' +
+        '<tr><td style="border:1px solid #cbd5e1; padding:10px; background:#f8fafc;"><b>النوع والموديل:</b></td><td style="border:1px solid #cbd5e1; padding:10px;">' + (r.type || '-') + '</td><td style="border:1px solid #cbd5e1; padding:10px; background:#f8fafc;"><b>الفرع:</b></td><td style="border:1px solid #cbd5e1; padding:10px;">' + r.branch + '</td></tr>' +
+        '<tr><td style="border:1px solid #cbd5e1; padding:10px; background:#f8fafc;"><b>قراءة العداد:</b></td><td style="border:1px solid #cbd5e1; padding:10px;">' + r.km + ' كم</td><td style="border:1px solid #cbd5e1; padding:10px; background:#f8fafc;"><b>المسؤول:</b></td><td style="border:1px solid #cbd5e1; padding:10px;">' + (r.by || '-') + '</td></tr></table>' +
+        '<div style="border:1px solid #cbd5e1; padding:12px; border-radius:8px; margin-bottom:20px; background:#f8fafc;"><b>بيان الأعمال المنفذة:</b><p style="margin:8px 0 0; font-size:15px;">' + r.desc + '</p></div>' +
+        '<table style="width:100%; border-collapse:collapse; margin-bottom:35px; text-align:center;">' +
+        '<tr style="background:#0f172a; color:white;"><th style="padding:10px; border:1px solid #0f172a;">تكلفة الزيوت والفلاتر</th><th style="padding:10px; border:1px solid #0f172a;">تكلفة قطع الغيار</th><th style="padding:10px; border:1px solid #0f172a;">تكلفة المصنعية</th><th style="padding:10px; border:1px solid #0f172a;">الإجمالي الكلي</th></tr>' +
+        '<tr><td style="padding:12px; border:1px solid #cbd5e1;">' + r.oil + ' ج.م</td><td style="padding:12px; border:1px solid #cbd5e1;">' + r.parts + ' ج.م</td><td style="padding:12px; border:1px solid #cbd5e1;">' + r.labor + ' ج.م</td><td style="padding:12px; border:1px solid #cbd5e1; font-size:16px;"><b>' + total + ' ج.م</b></td></tr></table>' +
+        '<div style="display:flex; justify-content:space-between; text-align:center; margin-top:40px;">' +
