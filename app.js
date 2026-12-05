@@ -643,3 +643,50 @@ function checkAllAlerts() {
     if (!wrap) return;
     let html = '';
     const lastOil = {}, maxKm = {};
+    records.forEach(r => {
+        if (!isBranchAllowed(r.branch)) return;
+        const km = parseInt(r.km);
+        if (!isNaN(km)) {
+            if (!maxKm[r.car] || km > maxKm[r.car]) maxKm[r.car] = km;
+            if ((+r.oil > 0 || (r.desc && r.desc.includes('زيت'))) && (!lastOil[r.car] || km > lastOil[r.car])) lastOil[r.car] = km;
+        }
+    });
+    fuelRecords.forEach(f => {
+        if (!isBranchAllowed(f.branch)) return;
+        const km = parseInt(f.km);
+        if (!isNaN(km) && km > 0) { if (!maxKm[f.car] || km > maxKm[f.car]) maxKm[f.car] = km; }
+    });
+    const oilDue = [];
+    Object.keys(lastOil).forEach(car => {
+        const diff = (maxKm[car] || 0) - lastOil[car];
+        if (diff >= 4500) oilDue.push('سيارة <b>' + car + '</b> (' + (carsDB[car] ? carsDB[car].plate : '') + ') قطعت <b>' + diff + ' كم</b>');
+    });
+    if (oilDue.length > 0) html += '<div style="background:#fef2f2; border:1px solid #ef4444; border-right:5px solid #ef4444; color:#991b1b; padding:10px 14px; border-radius:10px; margin-bottom:10px; font-size:0.86rem;">🛢️ <b>تنبيه صيانة الزيوت:</b> ' + oilDue.join(' &nbsp;|&nbsp; ') + '</div>';
+    const licDue = [];
+    const today = new Date(); today.setHours(0,0,0,0);
+    Object.keys(carsDB).forEach(code => {
+        const c = carsDB[code];
+        if (!isBranchAllowed(c.branch) || !c.licenseExpiry) return;
+        const exp = new Date(c.licenseExpiry);
+        const diffDays = Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
+        if (diffDays < 0) licDue.push('سيارة <b>' + code + '</b> (' + c.plate + ') <span style="color:#dc2626;">منتهية منذ ' + Math.abs(diffDays) + ' يوم</span>');
+        else if (diffDays <= 30) licDue.push('سيارة <b>' + code + '</b> (' + c.plate + ') باقي <b>' + diffDays + ' يوم</b>');
+    });
+    if (licDue.length > 0) html += '<div style="background:#fffbeb; border:1px solid #f59e0b; border-right:5px solid #f59e0b; color:#92400e; padding:10px 14px; border-radius:10px; margin-bottom:14px; font-size:0.86rem;">🪪 <b>تنبيه التراخيص والتأمين:</b> ' + licDue.join(' &nbsp;|&nbsp; ') + '</div>';
+    wrap.innerHTML = html;
+}
+
+function downloadExcelBackup() { downloadBackup(); }
+
+function downloadBackup() {
+    const backup = { exportedAt: new Date().toISOString(), carsDB: carsDB, records: records, fuelRecords: fuelRecords, branchesDB: branchesDB, users: serverUsers };
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })); a.download = 'swat-fleet-backup-' + new Date().toISOString().slice(0,10) + '.json'; a.click();
+}
+
+function exportToCSV() {
+    const header = ["التاريخ","الكود","اللوحة","النوع","الفرع","العداد","البيان","زيوت","قطع غيار","مصنعية","الإجمالي"].join(",");
+    const lines = records.filter(r => isBranchAllowed(r.branch)).map(r => [normalizeDate(r.date), r.car, r.plate, r.type, r.branch, r.km, r.desc, r.oil, r.parts, r.labor, ((+r.oil||0) + (+r.parts||0) + (+r.labor||0))].map(v => '"' + v + '"').join(","));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(["\uFEFF" + [header, ...lines].join("\n")], { type: 'text/csv;charset=utf-8;' })); a.download = 'swat.csv'; a.click();
+}
+
+if (sessionStorage.getItem('swat_user')) { currentUser = JSON.parse(sessionStorage.getItem('swat_user')); startApp(); syncOnline(); }
