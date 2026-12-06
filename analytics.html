@@ -15,7 +15,7 @@
             --cyan: #0891b2; --sky: #0284c7; --red: #dc2626;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: var(--bg-gray); color: var(--text-main); padding: 15px; direction: rtl; text-align: right; }
+        body { background-color: var(--bg-gray); color: var(--text-main); padding: 15px; }
         .top-navbar { background: var(--navy-dark); color: white; padding: 14px 24px; border-radius: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); margin-bottom: 20px; }
         .brand-title { display: flex; align-items: center; gap: 12px; }
         .brand-title img { height: 42px; border-radius: 6px; }
@@ -57,7 +57,7 @@
 
     <header class="top-navbar">
         <div class="brand-title">
-            <img src="logo.png" onerror="this.style.display='none'" alt="شركة سوات">
+            <img src="logo.png" onerror="this.style.display='none'" alt="SWAT">
             <h1>شركة سوات — التحليلات ومقارنة الفروع والشهور</h1>
             <span class="badge-online" id="sync-status">جاري الاتصال بالسيرفر...</span>
         </div>
@@ -77,7 +77,7 @@
 
     <section class="kpi-grid">
         <div class="kpi-card total"><span class="kpi-title">الإجمالي الشامل (صيانة + وقود)</span><span class="kpi-value" id="kpiTotal">0 ج.م</span></div>
-        <div class="kpi-card fuel"><span class="kpi-title">⛽ إجمالي الوقود (بترو آب)</span><span class="kpi-value" id="kpiFuel">0 ج.م</span><span class="kpi-sub" id="kpiFuelLiters">0 لتر | 0 تفويلة</span></div>
+        <div class="kpi-card fuel"><span class="kpi-title">⛽ إجمالي الوقود (PetroApp)</span><span class="kpi-value" id="kpiFuel">0 ج.م</span><span class="kpi-sub" id="kpiFuelLiters">0 لتر | 0 تفويلة</span></div>
         <div class="kpi-card oil"><span class="kpi-title">زيوت وفلاتر</span><span class="kpi-value" id="kpiOil">0 ج.م</span></div>
         <div class="kpi-card parts"><span class="kpi-title">قطع غيار</span><span class="kpi-value" id="kpiParts">0 ج.م</span></div>
         <div class="kpi-card labor"><span class="kpi-title">مصنعية</span><span class="kpi-value" id="kpiLabor">0 ج.م</span></div>
@@ -164,11 +164,6 @@
 
     <script src="app.js"></script>
     <script>
-        if (typeof Chart !== 'undefined') {
-            Chart.defaults.font.family = "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
-            Chart.defaults.font.weight = 'bold';
-        }
-
         let monthlyChartInstance = null, branchChartInstance = null, pieChartInstance = null;
         let currentMonthlySummary = [], currentBranchSummary = [], currentVehicleSummary = [], currentFilteredFuel = [];
         const arabicMonths = { '01':'يناير','02':'فبراير','03':'مارس','04':'أبريل','05':'مايو','06':'يونيو','07':'يوليو','08':'أغسطس','09':'سبتمبر','10':'أكتوبر','11':'نوفمبر','12':'ديسمبر' };
@@ -181,6 +176,13 @@
             if (parts.length === 3) {
                 if (parts[2].length === 4) return `${parts[2]}-${parts[1].padStart(2,'0')}-${parts[0].padStart(2,'0')}`;
                 if (parts[0].length === 4) return `${parts[0]}-${parts[1].padStart(2,'0')}-${parts[2].padStart(2,'0')}`;
+            }
+            const parsed = new Date(s);
+            if (!isNaN(parsed.getTime())) {
+                const y = parsed.getFullYear();
+                const m = String(parsed.getMonth() + 1).padStart(2, '0');
+                const day = String(parsed.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
             }
             return s;
         }
@@ -201,15 +203,25 @@
         }
 
         function formatMonthLabel(ym) {
-            const [year, month] = ym.split('-');
-            return `${arabicMonths[month] || month} ${year}`;
+            if (!ym) return '';
+            const str = String(ym).trim();
+            if (/^\d{4}-\d{2}$/.test(str)) {
+                const [year, month] = str.split('-');
+                return `${arabicMonths[month] || month} ${year}`;
+            }
+            const parsed = new Date(str);
+            if (!isNaN(parsed.getTime())) {
+                const m = String(parsed.getMonth() + 1).padStart(2, '0');
+                return `${arabicMonths[m] || m} ${parsed.getFullYear()}`;
+            }
+            return str;
         }
 
         async function syncOnline() {
             const st = document.getElementById('sync-status');
             if (st) st.innerText = "جاري جلب البيانات...";
             try {
-                if (typeof API_URL === 'undefined') throw new Error("رابط السيرفر غير معرف في ملف app.js");
+                if (typeof API_URL === 'undefined') throw new Error("API_URL غير معرف في app.js");
                 const res = await fetch(API_URL + "?t=" + Date.now());
                 const data = await res.json();
                 if (data.records) records = data.records.map(r => ({ ...r, date: normalizeDate(r.date) })).filter(r => isBranchAllowed(r.branch));
@@ -226,7 +238,7 @@
                 populateFilters();
                 updateDashboard();
             } catch (e) {
-                console.error("خطأ في المزامنة:", e);
+                console.error("Sync Error:", e);
                 if (st) st.innerText = "خطأ في الاتصال بالسيرفر";
                 if (typeof records !== 'undefined') { populateFilters(); updateDashboard(); }
             }
@@ -268,23 +280,26 @@
             fMaint.forEach(r => { tOil += (+r.oil || 0); tParts += (+r.parts || 0); tLabor += (+r.labor || 0); });
             fFuel.forEach(f => { tFuel += (+f.total || (+f.cost + (+f.fees || 0)) || 0); tLiters += (+f.liters || 0); });
 
-            document.getElementById('kpiTotal').innerText = (tOil + tParts + tLabor + tFuel).toLocaleString('ar-EG') + ' ج.م';
-            document.getElementById('kpiFuel').innerText = tFuel.toLocaleString('ar-EG') + ' ج.م';
+            document.getElementById('kpiTotal').innerText = (tOil + tParts + tLabor + tFuel).toLocaleString('en-US') + ' ج.م';
+            document.getElementById('kpiFuel').innerText = tFuel.toLocaleString('en-US') + ' ج.م';
             document.getElementById('kpiFuelLiters').innerText = `${tLiters.toFixed(1)} لتر | ${fFuel.length} تفويلة`;
-            document.getElementById('kpiOil').innerText = tOil.toLocaleString('ar-EG') + ' ج.م';
-            document.getElementById('kpiParts').innerText = tParts.toLocaleString('ar-EG') + ' ج.م';
-            document.getElementById('kpiLabor').innerText = tLabor.toLocaleString('ar-EG') + ' ج.م';
-            document.getElementById('kpiCount').innerText = fMaint.length.toLocaleString('ar-EG');
+            document.getElementById('kpiOil').innerText = tOil.toLocaleString('en-US') + ' ج.م';
+            document.getElementById('kpiParts').innerText = tParts.toLocaleString('en-US') + ' ج.م';
+            document.getElementById('kpiLabor').innerText = tLabor.toLocaleString('en-US') + ' ج.م';
+            document.getElementById('kpiCount').innerText = fMaint.length;
 
-            // 1. الملخص الشهري
             const monthMap = {};
             fMaint.forEach(r => {
-                const ym = normalizeDate(r.date).slice(0, 7); if (!ym || ym.length < 7) return;
+                const nd = normalizeDate(r.date);
+                const ym = /^\d{4}-\d{2}/.test(nd) ? nd.slice(0, 7) : '';
+                if (!ym) return;
                 if (!monthMap[ym]) monthMap[ym] = { ym, count: 0, oil: 0, parts: 0, labor: 0, liters: 0, fuel: 0 };
                 monthMap[ym].count++; monthMap[ym].oil += (+r.oil || 0); monthMap[ym].parts += (+r.parts || 0); monthMap[ym].labor += (+r.labor || 0);
             });
             fFuel.forEach(f => {
-                const ym = normalizeDate(f.date).slice(0, 7); if (!ym || ym.length < 7) return;
+                const nd = normalizeDate(f.date);
+                const ym = /^\d{4}-\d{2}/.test(nd) ? nd.slice(0, 7) : '';
+                if (!ym) return;
                 if (!monthMap[ym]) monthMap[ym] = { ym, count: 0, oil: 0, parts: 0, labor: 0, liters: 0, fuel: 0 };
                 monthMap[ym].liters += (+f.liters || 0); monthMap[ym].fuel += (+f.total || (+f.cost + (+f.fees || 0)) || 0);
             });
@@ -301,10 +316,9 @@
                         diffHtml = pct > 0 ? `<span class="trend-up">▲ +${pct}%</span>` : pct < 0 ? `<span class="trend-down">▼ ${pct}%</span>` : `<span class="trend-neutral">0%</span>`;
                     }
                 }
-                return `<tr><td><b>${formatMonthLabel(m.ym)}</b></td><td>${m.count}</td><td>${m.oil.toLocaleString('ar-EG')}</td><td>${m.parts.toLocaleString('ar-EG')}</td><td>${m.labor.toLocaleString('ar-EG')}</td><td style="color:#0284c7;">${m.liters.toFixed(1)} لتر</td><td style="color:#0284c7;"><b>${m.fuel.toLocaleString('ar-EG')} ج.م</b></td><td><b>${tot.toLocaleString('ar-EG')} ج.م</b></td><td>${diffHtml}</td></tr>`;
+                return `<tr><td><b>${formatMonthLabel(m.ym)}</b></td><td>${m.count}</td><td>${m.oil.toLocaleString('en-US')}</td><td>${m.parts.toLocaleString('en-US')}</td><td>${m.labor.toLocaleString('en-US')}</td><td style="color:#0284c7;">${m.liters.toFixed(1)} لتر</td><td style="color:#0284c7;"><b>${m.fuel.toLocaleString('en-US')} ج.م</b></td><td><b>${tot.toLocaleString('en-US')} ج.م</b></td><td>${diffHtml}</td></tr>`;
             }).join('');
 
-            // 2. ملخص الفروع
             const brMap = {};
             fMaint.forEach(r => {
                 const b = r.branch || 'غير محدد';
@@ -321,10 +335,9 @@
 
             document.querySelector('#branchTable tbody').innerHTML = sortedBranches.map(b => {
                 const tot = b.maint + b.fuel, carCnt = b.cars.size || 1;
-                return `<tr><td><span class="badge-branch">${b.branch}</span></td><td>${b.cars.size}</td><td>${b.count}</td><td>${b.maint.toLocaleString('ar-EG')} ج.م</td><td style="color:#0284c7;">${b.liters.toFixed(1)} لتر</td><td style="color:#0284c7;">${b.fuel.toLocaleString('ar-EG')} ج.م</td><td><b>${tot.toLocaleString('ar-EG')} ج.م</b></td><td>${Math.round(tot / carCnt).toLocaleString('ar-EG')} ج.م</td></tr>`;
+                return `<tr><td><span class="badge-branch">${b.branch}</span></td><td>${b.cars.size}</td><td>${b.count}</td><td>${b.maint.toLocaleString('en-US')} ج.م</td><td style="color:#0284c7;">${b.liters.toFixed(1)} لتر</td><td style="color:#0284c7;">${b.fuel.toLocaleString('en-US')} ج.م</td><td><b>${tot.toLocaleString('en-US')} ج.م</b></td><td>${Math.round(tot / carCnt).toLocaleString('en-US')} ج.م</td></tr>`;
             }).join('');
 
-            // 3. ملخص السيارات
             const vehMap = {};
             fMaint.forEach(r => {
                 const c = String(r.car).trim(); if (!c) return;
@@ -348,7 +361,7 @@
                     const dist = Math.max(...v.odos) - Math.min(...v.odos);
                     if (dist > 0) kmPerLiter = (dist / v.liters).toFixed(1) + ' كم/لتر';
                 }
-                return `<tr><td><b>${v.car}</b></td><td>${v.plate}</td><td>${v.type}</td><td><span class="badge-branch">${v.branch}</span></td><td>${v.count}</td><td>${v.maint.toLocaleString('ar-EG')} ج.م</td><td>${v.fuelCount}</td><td style="color:#0284c7;">${v.liters.toFixed(1)}</td><td>${kmPerLiter}</td><td style="color:#0284c7;">${v.fuel.toLocaleString('ar-EG')} ج.م</td><td><b>${tot.toLocaleString('ar-EG')} ج.م</b></td></tr>`;
+                return `<tr><td><b>${v.car}</b></td><td>${v.plate}</td><td>${v.type}</td><td><span class="badge-branch">${v.branch}</span></td><td>${v.count}</td><td>${v.maint.toLocaleString('en-US')} ج.م</td><td>${v.fuelCount}</td><td style="color:#0284c7;">${v.liters.toFixed(1)}</td><td>${kmPerLiter}</td><td style="color:#0284c7;">${v.fuel.toLocaleString('en-US')} ج.م</td><td><b>${tot.toLocaleString('en-US')} ج.م</b></td></tr>`;
             }).join('');
 
             renderCharts(sortedMonths, sortedBranches, tFuel, tOil, tParts, tLabor);
@@ -369,11 +382,7 @@
                         { label: 'مصنعية', data: months.map(m => m.labor), backgroundColor: '#7c3aed', borderRadius: 4 }
                     ]
                 },
-                options: {
-                    responsive: true,
-                    plugins: { tooltip: { rtl: true, textDirection: 'rtl' }, legend: { rtl: true } },
-                    scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }
-                }
+                options: { responsive: true, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
             });
 
             if (branchChartInstance) branchChartInstance.destroy();
@@ -386,11 +395,7 @@
                         { label: 'الصيانة', data: branches.map(b => b.maint), backgroundColor: '#2563eb', borderRadius: 4 }
                     ]
                 },
-                options: {
-                    responsive: true,
-                    plugins: { tooltip: { rtl: true, textDirection: 'rtl' }, legend: { rtl: true } },
-                    scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }
-                }
+                options: { responsive: true, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
             });
 
             if (pieChartInstance) pieChartInstance.destroy();
@@ -400,10 +405,7 @@
                     labels: ['وقود', 'قطع غيار', 'زيوت وفلاتر', 'مصنعية'],
                     datasets: [{ data: [tFuel, tParts, tOil, tLabor], backgroundColor: ['#0284c7', '#ea580c', '#16a34a', '#7c3aed'] }]
                 },
-                options: {
-                    responsive: true,
-                    plugins: { tooltip: { rtl: true, textDirection: 'rtl' }, legend: { rtl: true } }
-                }
+                options: { responsive: true }
             });
         }
 
@@ -427,7 +429,7 @@
             XLSX.utils.book_append_sheet(wb, wsMonths, "التحليل الشهري");
             XLSX.utils.book_append_sheet(wb, wsBranches, "مقارنة الفروع");
             XLSX.utils.book_append_sheet(wb, wsVehicles, "تحليل السيارات");
-            XLSX.writeFile(wb, `تقرير_تحليلات_سوات_${new Date().toISOString().slice(0,10)}.xlsx`);
+            XLSX.writeFile(wb, `SWAT_Analytics_${new Date().toISOString().slice(0,10)}.xlsx`);
         }
 
         window.addEventListener('DOMContentLoaded', () => {
