@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>شركة سوات — التحليلات ومقارنة الفروع والشهور</title>
-         <script src="https://cloudflare.com"></script>
-    <script src="https://cloudflare.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
     <style>
         :root {
@@ -98,263 +98,323 @@
             <div class="card-header"><h2>جدول التحليل الشهري ونسبة التغير (صيانة + وقود)</h2></div>
             <div class="table-responsive">
                 <table id="monthlyTable">
-                    <thead><tr><th>الشهر</th><th>حركات الصيانة</th><th>زيوت وفلاتر</th><th>قطع غيار</th><th>مصنعية</th><th>لترات الوقود</th><th>تكلفة الوقود</th><th>الإجمالي الشامل</th><th>التغير عن الشهر السابق</th></tr></thead>
+                    <thead>
+                        <tr>
+                            <th>الشهر</th>
+                            <th>حركات الصيانة</th>
+                            <th>زيوت وفلاتر</th>
+                            <th>قطع غيار</th>
+                            <th>مصنعية</th>
+                            <th>لترات الوقود</th>
+                            <th>تكلفة الوقود</th>
+                            <th>الإجمالي الشامل</th>
+                            <th>التغير عن الشهر السابق</th>
+                        </tr>
+                    </thead>
                     <tbody></tbody>
                 </table>
             </div>
         </div>
+
         <div class="card-box">
             <div class="card-header"><h2>جدول مقارنة كفاءة ومصاريف الفروع</h2></div>
             <div class="table-responsive">
                 <table id="branchTable">
-                    <thead><tr><th>الفرع</th><th>السيارات النشطة</th><th>حركات الصيانة</th><th>إجمالي الصيانة</th><th>لترات الوقود</th><th>تكلفة الوقود</th><th>الإجمالي الشامل</th><th>متوسط تكلفة السيارة</th></tr></thead>
+                    <thead>
+                        <tr>
+                            <th>الفرع</th>
+                            <th>السيارات النشطة</th>
+                            <th>حركات الصيانة</th>
+                            <th>إجمالي الصيانة</th>
+                            <th>لترات الوقود</th>
+                            <th>تكلفة الوقود</th>
+                            <th>الإجمالي الشامل</th>
+                            <th>متوسط تكلفة السيارة</th>
+                        </tr>
+                    </thead>
                     <tbody></tbody>
                 </table>
             </div>
         </div>
+
         <div class="card-box">
             <div class="card-header"><h2>تحليل مصاريف واستهلاك السيارات (مرتبة من الأعلى تكلفة)</h2></div>
             <div class="table-responsive">
                 <table id="vehicleTable">
-                    <thead><tr><th>كود السيارة</th><th>رقم اللوحة</th><th>النوع</th><th>الفرع</th><th>حركات الصيانة</th><th>إجمالي الصيانة</th><th>التفويلات</th><th>اللترات</th><th>متوسط كم/لتر</th><th>تكلفة الوقود</th><th>الإجمالي الشامل</th></tr></thead>
+                    <thead>
+                        <tr>
+                            <th>كود السيارة</th>
+                            <th>رقم اللوحة</th>
+                            <th>النوع</th>
+                            <th>الفرع</th>
+                            <th>حركات الصيانة</th>
+                            <th>إجمالي الصيانة</th>
+                            <th>التفويلات</th>
+                            <th>اللترات</th>
+                            <th>متوسط كم/لتر</th>
+                            <th>تكلفة الوقود</th>
+                            <th>الإجمالي الشامل</th>
+                        </tr>
+                    </thead>
                     <tbody></tbody>
                 </table>
             </div>
         </div>
     </section>
-<script>
-    var p1 = "https://" + "script" + "." + "google" + "." + "com";
-    var p2 = "/macros" + "/s/";
-    var p3 = "AKfycbxAHhAGv-go4M_EgivUMoVVJuDB-83aCE_gqv3qp-yymmi2sRy9ZZdmt8hnq5iGtiM2lQ/exec";
-    var API_URL = p1 + p2 + p3;
 
-    let carsDB = {}, records = [], fuelRecords = [];
-    let currentUser = sessionStorage.getItem('swat_user') ? JSON.parse(sessionStorage.getItem('swat_user')) : null;
-    let branchesDB = ["القاهرة ATM","القاهرة نقل اموال","المنصورة ATM","المنصورة نقل اموال","اسكندرية ATM","اسكندرية نقل اموال","اسيوط ATM","اسيوط نقل اموال","المعادي ATM","المعادي نقل اموال","المنيا ATM","المنيا نقل اموال","قنا ATM","قنا نقل اموال","الغردقة ATM","الغردقة نقل اموال","السويس ATM","السويس نقل اموال","اكتوبر"];
+    <script src="app.js"></script>
+    <script>
+        let monthlyChartInstance = null, branchChartInstance = null, pieChartInstance = null;
+        let currentMonthlySummary = [], currentBranchSummary = [], currentVehicleSummary = [], currentFilteredFuel = [];
+        const arabicMonths = { '01':'يناير','02':'فبراير','03':'مارس','04':'أبريل','05':'مايو','06':'يونيو','07':'يوليو','08':'أغسطس','09':'سبتمبر','10':'أكتوبر','11':'نوفمبر','12':'ديسمبر' };
 
-    if (!currentUser) window.location.href = 'index.html';
-
-    function normalizeDate(d) {
-        if (!d) return "";
-        let s = String(d).trim();
-        if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.substring(0, 10);
-        let m = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
-        if (m) return m[3] + "-" + m[2].padStart(2, '0') + "-" + m[1].padStart(2, '0');
-        let dt = new Date(s);
-        if (!isNaN(dt.getTime())) return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, '0') + "-" + String(dt.getDate()).padStart(2, '0');
-        return s;
-    }
-
-    function getUserAllowedBranches() {
-        if (!currentUser || !currentUser.branch || currentUser.branch === 'الكل') return null;
-        const list = String(currentUser.branch).split(',').map(x => x.trim()).filter(Boolean);
-        return list.length > 0 ? list : null;
-    }
-
-    function isBranchAllowed(branchName) {
-        const allowed = getUserAllowedBranches();
-        return !allowed || allowed.includes(String(branchName).trim());
-    }
-
-    let monthlyChartInstance = null, branchChartInstance = null, pieChartInstance = null;
-    let currentMonthlySummary = [], currentBranchSummary = [], currentVehicleSummary = [], currentFilteredFuel = [];
-    const arabicMonths = { '01':'يناير','02':'فبراير','03':'مارس','04':'أبريل','05':'مايو','06':'يونيو','07':'يوليو','08':'أغسطس','09':'سبتمبر','10':'أكتوبر','11':'نوفمبر','12':'ديسمبر' };
-
-    function formatMonthLabel(ym) {
-        const [year, month] = ym.split('-');
-        return `${arabicMonths[month] || month} ${year}`;
-    }
-
-    async function syncOnline() {
-        const st = document.getElementById('sync-status');
-        if (st) st.innerText = "جاري جلب البيانات...";
-        try {
-            const res = await fetch(API_URL + "?t=" + Date.now());
-            const data = await res.json();
-            if (data.records) records = data.records.map(r => ({ ...r, date: normalizeDate(r.date) })).filter(r => isBranchAllowed(r.branch));
-            if (data.fuelRecords) fuelRecords = data.fuelRecords.map(f => ({ ...f, date: normalizeDate(f.date) })).filter(f => isBranchAllowed(f.branch));
-            if (data.extraCars) {
-                carsDB = {};
-                Object.keys(data.extraCars).forEach(k => {
-                    const sc = data.extraCars[k];
-                    if (isBranchAllowed(sc.branch)) carsDB[k] = { plate: sc.plate || '', branch: sc.branch || '', type: sc.type || sc.model || sc.carType || '' };
-                });
+        function normalizeDate(d) {
+            if (!d) return '';
+            const s = String(d).trim();
+            if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+            const parts = s.split(/[\/\-]/);
+            if (parts.length === 3) {
+                if (parts[2].length === 4) return `${parts[2]}-${parts[1].padStart(2,'0')}-${parts[0].padStart(2,'0')}`;
+                if (parts[0].length === 4) return `${parts[0]}-${parts[1].padStart(2,'0')}-${parts[2].padStart(2,'0')}`;
             }
-            if (data.extraBranches) data.extraBranches.forEach(b => { if (!branchesDB.includes(b)) branchesDB.push(b); });
-            if (st) st.innerText = "متصل أونلاين ✓ (" + Object.keys(carsDB).length + " سيارة)";
-            populateFilters(); updateDashboard();
-        } catch (e) { if (st) st.innerText = "خطأ في الاتصال بالسيرفر"; }
-    }
-
-    function populateFilters() {
-        const allowed = getUserAllowedBranches(), availableBranches = allowed ? allowed : branchesDB;
-        const branchSelect = document.getElementById('branchFilter'), currentBranchVal = branchSelect.value;
-        branchSelect.innerHTML = (allowed && allowed.length === 1) ? '' : '<option value="ALL">كل الفروع المتاحة</option>';
-        availableBranches.forEach(b => { branchSelect.innerHTML += `<option value="${b}">${b}</option>`; });
-        if ([...branchSelect.options].some(o => o.value === currentBranchVal)) branchSelect.value = currentBranchVal;
-
-        const carMap = new Map();
-        Object.keys(carsDB).forEach(code => carMap.set(code, { code, plate: carsDB[code].plate, type: carsDB[code].type }));
-        records.forEach(r => { const code = String(r.car).trim(); if (code && !carMap.has(code)) carMap.set(code, { code, plate: r.plate || '', type: r.type || '' }); });
-        fuelRecords.forEach(f => { const code = String(f.car).trim(); if (code && !carMap.has(code)) carMap.set(code, { code, plate: f.plate || '', type: '' }); });
-
-        const vehicleSelect = document.getElementById('vehicleFilter'), currentVehVal = vehicleSelect.value;
-        vehicleSelect.innerHTML = '<option value="ALL">كل السيارات (تحليل شامل)</option>';
-        Array.from(carMap.values()).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true })).forEach(c => {
-            vehicleSelect.innerHTML += `<option value="${c.code}">${c.code} — ${c.plate}</option>`;
-        });
-        if ([...vehicleSelect.options].some(o => o.value === currentVehVal)) vehicleSelect.value = currentVehVal;
-    }
-
-    function updateDashboard() {
-        const br = document.getElementById('branchFilter').value, veh = document.getElementById('vehicleFilter').value;
-        const dFrom = document.getElementById('dateFrom').value, dTo = document.getElementById('dateTo').value;
-
-        const fMaint = records.filter(r => { const d = normalizeDate(r.date); return (br === 'ALL' || r.branch === br) && (veh === 'ALL' || String(r.car).trim() === veh) && (!dFrom || d >= dFrom) && (!dTo || d <= dTo); });
-        const fFuel = fuelRecords.filter(f => { const d = normalizeDate(f.date); return (br === 'ALL' || f.branch === br) && (veh === 'ALL' || String(f.car).trim() === veh) && (!dFrom || d >= dFrom) && (!dTo || d <= dTo); });
-        currentFilteredFuel = fFuel;
-
-        let tOil = 0, tParts = 0, tLabor = 0, tFuel = 0, tLiters = 0;
-        fMaint.forEach(r => { tOil += (+r.oil || 0); tParts += (+r.parts || 0); tLabor += (+r.labor || 0); });
-        fFuel.forEach(f => { tFuel += (+f.total || (+f.cost + (+f.fees || 0)) || 0); tLiters += (+f.liters || 0); });
-
-        document.getElementById('kpiTotal').innerText = (tOil + tParts + tLabor + tFuel).toLocaleString() + ' ج.م';
-        document.getElementById('kpiFuel').innerText = tFuel.toLocaleString() + ' ج.م';
-        document.getElementById('kpiFuelLiters').innerText = `${tLiters.toFixed(1)} لتر | ${fFuel.length} تفويلة`;
-        document.getElementById('kpiOil').innerText = tOil.toLocaleString() + ' ج.م';
-        document.getElementById('kpiParts').innerText = tParts.toLocaleString() + ' ج.م';
-        document.getElementById('kpiLabor').innerText = tLabor.toLocaleString() + ' ج.م';
-        document.getElementById('kpiCount').innerText = fMaint.length;
-
-        const monthMap = {};
-        fMaint.forEach(r => {
-            const ym = normalizeDate(r.date).slice(0, 7); if (!ym || ym.length < 7) return;
-            if (!monthMap[ym]) monthMap[ym] = { ym, count: 0, oil: 0, parts: 0, labor: 0, liters: 0, fuel: 0 };
-            monthMap[ym].count++; monthMap[ym].oil += (+r.oil || 0); monthMap[ym].parts += (+r.parts || 0); monthMap[ym].labor += (+r.labor || 0);
-        });
-        fFuel.forEach(f => {
-            const ym = normalizeDate(f.date).slice(0, 7); if (!ym || ym.length < 7) return;
-            if (!monthMap[ym]) monthMap[ym] = { ym, count: 0, oil: 0, parts: 0, labor: 0, liters: 0, fuel: 0 };
-            monthMap[ym].liters += (+f.liters || 0); monthMap[ym].fuel += (+f.total || (+f.cost + (+f.fees || 0)) || 0);
-        });
-        const sortedMonths = Object.values(monthMap).sort((a, b) => a.ym.localeCompare(b.ym));
-        currentMonthlySummary = sortedMonths;
-
-        document.querySelector('#monthlyTable tbody').innerHTML = sortedMonths.map((m, idx) => {
-            const tot = m.oil + m.parts + m.labor + m.fuel;
-            let diffHtml = '<span class="trend-neutral">—</span>';
-            if (idx > 0) {
-                const prev = sortedMonths[idx - 1], prevTot = prev.oil + prev.parts + prev.labor + prev.fuel;
-                if (prevTot > 0) {
-                    const pct = (((tot - prevTot) / prevTot) * 100).toFixed(1);
-                    diffHtml = pct > 0 ? `<span class="trend-up">▲ +${pct}%</span>` : pct < 0 ? `<span class="trend-down">▼ ${pct}%</span>` : `<span class="trend-neutral">0%</span>`;
-                }
-            }
-            return `<tr><td><b>${formatMonthLabel(m.ym)}</b></td><td>${m.count}</td><td>${m.oil.toLocaleString()}</td><td>${m.parts.toLocaleString()}</td><td>${m.labor.toLocaleString()}</td><td style="color:#0284c7;">${m.liters.toFixed(1)} لتر</td><td style="color:#0284c7;"><b>${m.fuel.toLocaleString()} ج.م</b></td><td><b>${tot.toLocaleString()} ج.م</b></td><td>${diffHtml}</td></tr>`;
-        }).join('');
-
-        const brMap = {};
-        fMaint.forEach(r => {
-            const b = r.branch || 'غير محدد';
-            if (!brMap[b]) brMap[b] = { branch: b, cars: new Set(), count: 0, maint: 0, liters: 0, fuel: 0 };
-            brMap[b].cars.add(String(r.car).trim()); brMap[b].count++; brMap[b].maint += (+r.oil || 0) + (+r.parts || 0) + (+r.labor || 0);
-        });
-        fFuel.forEach(f => {
-            const b = f.branch || 'غير محدد';
-            if (!brMap[b]) brMap[b] = { branch: b, cars: new Set(), count: 0, maint: 0, liters: 0, fuel: 0 };
-            brMap[b].cars.add(String(f.car).trim()); brMap[b].liters += (+f.liters || 0); brMap[b].fuel += (+f.total || (+f.cost + (+f.fees || 0)) || 0);
-        });
-        const sortedBranches = Object.values(brMap).sort((a, b) => (b.maint + b.fuel) - (a.maint + a.fuel));
-        currentBranchSummary = sortedBranches;
-document.querySelector('#branchTable tbody').innerHTML = sortedBranches.map(b => {
-            const tot = b.maint + b.fuel, avg = Math.round(tot / (b.cars.size || 1));
-            return `<tr><td><span class="badge-branch">${b.branch}</span></td><td>${b.cars.size}</td><td>${b.count}</td><td>${b.maint.toLocaleString()} ج.م</td><td style="color:#0284c7;">${b.liters.toFixed(1)} لتر</td><td style="color:#0284c7;"><b>${b.fuel.toLocaleString()} ج.م</b></td><td><b>${tot.toLocaleString()} ج.م</b></td><td>${avg.toLocaleString()} ج.م</td></tr>`;
-        }).join('');
-
-        const vMap = {};
-        fMaint.forEach(r => {
-            const code = String(r.car).trim(); if (!code) return;
-            if (!vMap[code]) { const cInfo = carsDB[code] || {}; vMap[code] = { car: code, plate: r.plate || cInfo.plate || '-', type: r.type || cInfo.type || '-', branch: r.branch || cInfo.branch || '-', count: 0, maint: 0, fills: 0, liters: 0, fuel: 0, kmLSum: 0, kmLCount: 0 }; }
-            vMap[code].count++; vMap[code].maint += (+r.oil || 0) + (+r.parts || 0) + (+r.labor || 0);
-        });
-        fFuel.forEach(f => {
-            const code = String(f.car).trim(); if (!code) return;
-            if (!vMap[code]) { const cInfo = carsDB[code] || {}; vMap[code] = { car: code, plate: f.plate || cInfo.plate || '-', type: cInfo.type || '-', branch: f.branch || cInfo.branch || '-', count: 0, maint: 0, fills: 0, liters: 0, fuel: 0, kmLSum: 0, kmLCount: 0 }; }
-            vMap[code].fills++; vMap[code].liters += (+f.liters || 0); vMap[code].fuel += (+f.total || (+f.cost + (+f.fees || 0)) || 0);
-            if (+f.kmPerLiter > 0) { vMap[code].kmLSum += (+f.kmPerLiter); vMap[code].kmLCount++; }
-        });
-        const sortedVehicles = Object.values(vMap).sort((a, b) => (b.maint + b.fuel) - (a.maint + a.fuel));
-        currentVehicleSummary = sortedVehicles;
-
-        document.querySelector('#vehicleTable tbody').innerHTML = sortedVehicles.map(v => {
-            const tot = v.maint + v.fuel, avgKmL = v.kmLCount > 0 ? (v.kmLSum / v.kmLCount).toFixed(2) : '-';
-            return `<tr><td><b>${v.car}</b></td><td>${v.plate}</td><td>${v.type}</td><td><span class="badge-branch">${v.branch}</span></td><td>${v.count}</td><td>${v.maint.toLocaleString()} ج.م</td><td>${v.fills}</td><td style="color:#0284c7;">${v.liters.toFixed(1)} لتر</td><td style="color:#16a34a;"><b>${avgKmL}</b></td><td style="color:#0284c7;"><b>${v.fuel.toLocaleString()} ج.م</b></td><td><b>${tot.toLocaleString()} ج.م</b></td></tr>`;
-        }).join('');
-
-        renderCharts(sortedMonths, sortedBranches, { fuel: tFuel, oil: tOil, parts: tParts, labor: tLabor });
-    }
-
-    function renderCharts(months, branches, totals) {
-        if (monthlyChartInstance) monthlyChartInstance.destroy();
-        monthlyChartInstance = new Chart(document.getElementById('monthlyChart'), {
-            type: 'bar',
-            data: {
-                labels: months.map(m => formatMonthLabel(m.ym)),
-                datasets: [
-                    { label: '⛽ وقود', data: months.map(m => m.fuel), backgroundColor: '#0284c7', stack: 'cost' },
-                    { label: 'زيوت وفلاتر', data: months.map(m => m.oil), backgroundColor: '#16a34a', stack: 'cost' },
-                    { label: 'قطع غيار', data: months.map(m => m.parts), backgroundColor: '#ea580c', stack: 'cost' },
-                    { label: 'مصنعية', data: months.map(m => m.labor), backgroundColor: '#7c3aed', stack: 'cost' }
-                ]
-            },
-            options: { responsive: true, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
-        });
-
-        if (branchChartInstance) branchChartInstance.destroy();
-        branchChartInstance = new Chart(document.getElementById('branchChart'), {
-            type: 'bar',
-            data: {
-                labels: branches.map(b => b.branch),
-                datasets: [
-                    { label: 'إجمالي الصيانة', data: branches.map(b => b.maint), backgroundColor: '#2563eb' },
-                    { label: 'إجمالي الوقود', data: branches.map(b => b.fuel), backgroundColor: '#0284c7' }
-                ]
-            },
-            options: { responsive: true, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
-        });
-
-        if (pieChartInstance) pieChartInstance.destroy();
-        pieChartInstance = new Chart(document.getElementById('costPieChart'), {
-            type: 'doughnut',
-            data: {
-                labels: ['وقود', 'زيوت وفلاتر', 'قطع غيار', 'مصنعية'],
-                datasets: [{ data: [totals.fuel, totals.oil, totals.parts, totals.labor], backgroundColor: ['#0284c7', '#16a34a', '#ea580c', '#7c3aed'] }]
-            },
-            options: { responsive: true }
-        });
-    }
-
-    function exportToExcel() {
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(currentVehicleSummary.map(v => ({
-            "كود السيارة": v.car, "رقم اللوحة": v.plate, "النوع": v.type, "الفرع": v.branch, "حركات الصيانة": v.count,
-            "إجمالي الصيانة": v.maint, "عدد التفويلات": v.fills, "إجمالي اللترات": +v.liters.toFixed(2),
-            "متوسط كم/لتر": v.kmLCount > 0 ? +(v.kmLSum / v.kmLCount).toFixed(2) : 0, "تكلفة الوقود": v.fuel, "الإجمالي الشامل": v.maint + v.fuel
-        }))), "ملخص السيارات");
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(currentBranchSummary.map(b => ({
-            "الفرع": b.branch, "السيارات النشطة": b.cars.size, "حركات الصيانة": b.count, "إجمالي الصيانة": b.maint,
-            "لترات الوقود": +b.liters.toFixed(2), "تكلفة الوقود": b.fuel, "الإجمالي الشامل": b.maint + b.fuel
-        }))), "ملخص الفروع");
-        if (currentFilteredFuel.length > 0) {
-            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(currentFilteredFuel.map(f => ({
-                "رقم الفاتورة": f.invoiceId, "التاريخ": f.date, "كود السيارة": f.car, "اللوحة": f.plate, "الفرع": f.branch,
-                "نوع الوقود": f.fuelType, "سعر اللتر": f.price, "اللترات": f.liters, "التكلفة": f.cost, "رسوم الخدمة": f.fees, "الإجمالي": f.total, "العداد": f.km, "كم/لتر": f.kmPerLiter
-            }))), "سجل الوقود تفصيلي");
+            return s;
         }
-        XLSX.writeFile(wb, "SWAT_Fleet_Analytics_" + new Date().toISOString().slice(0, 10) + ".xlsx");
-    }
 
-    syncOnline();
-</script>
+        function getUserAllowedBranches() {
+            try {
+                const u = JSON.parse(localStorage.getItem('swat_user') || 'null');
+                if (u && u.branches && Array.isArray(u.branches) && u.branches.length > 0 && !u.branches.includes('ALL')) {
+                    return u.branches.map(b => String(b).trim());
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function isBranchAllowed(branchName) {
+            const allowed = getUserAllowedBranches();
+            return !allowed || allowed.includes(String(branchName).trim());
+        }
+
+        function formatMonthLabel(ym) {
+            const [year, month] = ym.split('-');
+            return `${arabicMonths[month] || month} ${year}`;
+        }
+
+        async function syncOnline() {
+            const st = document.getElementById('sync-status');
+            if (st) st.innerText = "جاري جلب البيانات...";
+            try {
+                if (typeof API_URL === 'undefined') throw new Error("API_URL غير معرف في app.js");
+                const res = await fetch(API_URL + "?t=" + Date.now());
+                const data = await res.json();
+                if (data.records) records = data.records.map(r => ({ ...r, date: normalizeDate(r.date) })).filter(r => isBranchAllowed(r.branch));
+                if (data.fuelRecords) fuelRecords = data.fuelRecords.map(f => ({ ...f, date: normalizeDate(f.date) })).filter(f => isBranchAllowed(f.branch));
+                if (data.extraCars) {
+                    carsDB = {};
+                    Object.keys(data.extraCars).forEach(k => {
+                        const sc = data.extraCars[k];
+                        if (isBranchAllowed(sc.branch)) carsDB[k] = { plate: sc.plate || '', branch: sc.branch || '', type: sc.type || sc.model || sc.carType || '' };
+                    });
+                }
+                if (data.extraBranches) data.extraBranches.forEach(b => { if (!branchesDB.includes(b)) branchesDB.push(b); });
+                if (st) st.innerText = "متصل أونلاين ✓ (" + Object.keys(carsDB).length + " سيارة)";
+                populateFilters();
+                updateDashboard();
+            } catch (e) {
+                console.error("Sync Error:", e);
+                if (st) st.innerText = "خطأ في الاتصال بالسيرفر";
+                if (typeof records !== 'undefined') { populateFilters(); updateDashboard(); }
+            }
+        }
+
+        function populateFilters() {
+            const allowed = getUserAllowedBranches(), availableBranches = allowed ? allowed : (typeof branchesDB !== 'undefined' ? branchesDB : []);
+            const branchSelect = document.getElementById('branchFilter'), currentBranchVal = branchSelect.value;
+            branchSelect.innerHTML = (allowed && allowed.length === 1) ? '' : '<option value="ALL">كل الفروع المتاحة</option>';
+            availableBranches.forEach(b => { branchSelect.innerHTML += `<option value="${b}">${b}</option>`; });
+            if ([...branchSelect.options].some(o => o.value === currentBranchVal)) branchSelect.value = currentBranchVal;
+
+            const carMap = new Map();
+            if (typeof carsDB !== 'undefined') Object.keys(carsDB).forEach(code => carMap.set(code, { code, plate: carsDB[code].plate, type: carsDB[code].type }));
+            if (typeof records !== 'undefined') records.forEach(r => { const code = String(r.car).trim(); if (code && !carMap.has(code)) carMap.set(code, { code, plate: r.plate || '', type: r.type || '' }); });
+            if (typeof fuelRecords !== 'undefined') fuelRecords.forEach(f => { const code = String(f.car).trim(); if (code && !carMap.has(code)) carMap.set(code, { code, plate: f.plate || '', type: '' }); });
+
+            const vehicleSelect = document.getElementById('vehicleFilter'), currentVehVal = vehicleSelect.value;
+            vehicleSelect.innerHTML = '<option value="ALL">كل السيارات (تحليل شامل)</option>';
+            Array.from(carMap.values()).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true })).forEach(c => {
+                vehicleSelect.innerHTML += `<option value="${c.code}">${c.code} — ${c.plate}</option>`;
+            });
+            if ([...vehicleSelect.options].some(o => o.value === currentVehVal)) vehicleSelect.value = currentVehVal;
+        }
+
+        function updateDashboard() {
+            const br = document.getElementById('branchFilter').value, veh = document.getElementById('vehicleFilter').value;
+            const dFrom = document.getElementById('dateFrom').value, dTo = document.getElementById('dateTo').value;
+
+            const safeRecords = typeof records !== 'undefined' ? records : [];
+            const safeFuel = typeof fuelRecords !== 'undefined' ? fuelRecords : [];
+            const safeCars = typeof carsDB !== 'undefined' ? carsDB : {};
+
+            const fMaint = safeRecords.filter(r => { const d = normalizeDate(r.date); return (br === 'ALL' || r.branch === br) && (veh === 'ALL' || String(r.car).trim() === veh) && (!dFrom || d >= dFrom) && (!dTo || d <= dTo); });
+            const fFuel = safeFuel.filter(f => { const d = normalizeDate(f.date); return (br === 'ALL' || f.branch === br) && (veh === 'ALL' || String(f.car).trim() === veh) && (!dFrom || d >= dFrom) && (!dTo || d <= dTo); });
+            currentFilteredFuel = fFuel;
+
+            let tOil = 0, tParts = 0, tLabor = 0, tFuel = 0, tLiters = 0;
+            fMaint.forEach(r => { tOil += (+r.oil || 0); tParts += (+r.parts || 0); tLabor += (+r.labor || 0); });
+            fFuel.forEach(f => { tFuel += (+f.total || (+f.cost + (+f.fees || 0)) || 0); tLiters += (+f.liters || 0); });
+
+            document.getElementById('kpiTotal').innerText = (tOil + tParts + tLabor + tFuel).toLocaleString() + ' ج.م';
+            document.getElementById('kpiFuel').innerText = tFuel.toLocaleString() + ' ج.م';
+            document.getElementById('kpiFuelLiters').innerText = `${tLiters.toFixed(1)} لتر | ${fFuel.length} تفويلة`;
+            document.getElementById('kpiOil').innerText = tOil.toLocaleString() + ' ج.م';
+            document.getElementById('kpiParts').innerText = tParts.toLocaleString() + ' ج.م';
+            document.getElementById('kpiLabor').innerText = tLabor.toLocaleString() + ' ج.م';
+            document.getElementById('kpiCount').innerText = fMaint.length;
+
+            const monthMap = {};
+            fMaint.forEach(r => {
+                const ym = normalizeDate(r.date).slice(0, 7); if (!ym || ym.length < 7) return;
+                if (!monthMap[ym]) monthMap[ym] = { ym, count: 0, oil: 0, parts: 0, labor: 0, liters: 0, fuel: 0 };
+                monthMap[ym].count++; monthMap[ym].oil += (+r.oil || 0); monthMap[ym].parts += (+r.parts || 0); monthMap[ym].labor += (+r.labor || 0);
+            });
+            fFuel.forEach(f => {
+                const ym = normalizeDate(f.date).slice(0, 7); if (!ym || ym.length < 7) return;
+                if (!monthMap[ym]) monthMap[ym] = { ym, count: 0, oil: 0, parts: 0, labor: 0, liters: 0, fuel: 0 };
+                monthMap[ym].liters += (+f.liters || 0); monthMap[ym].fuel += (+f.total || (+f.cost + (+f.fees || 0)) || 0);
+            });
+            const sortedMonths = Object.values(monthMap).sort((a, b) => a.ym.localeCompare(b.ym));
+            currentMonthlySummary = sortedMonths;
+
+            document.querySelector('#monthlyTable tbody').innerHTML = sortedMonths.map((m, idx) => {
+                const tot = m.oil + m.parts + m.labor + m.fuel;
+                let diffHtml = '<span class="trend-neutral">—</span>';
+                if (idx > 0) {
+                    const prev = sortedMonths[idx - 1], prevTot = prev.oil + prev.parts + prev.labor + prev.fuel;
+                    if (prevTot > 0) {
+                        const pct = (((tot - prevTot) / prevTot) * 100).toFixed(1);
+                        diffHtml = pct > 0 ? `<span class="trend-up">▲ +${pct}%</span>` : pct < 0 ? `<span class="trend-down">▼ ${pct}%</span>` : `<span class="trend-neutral">0%</span>`;
+                    }
+                }
+                return `<tr><td><b>${formatMonthLabel(m.ym)}</b></td><td>${m.count}</td><td>${m.oil.toLocaleString()}</td><td>${m.parts.toLocaleString()}</td><td>${m.labor.toLocaleString()}</td><td style="color:#0284c7;">${m.liters.toFixed(1)} لتر</td><td style="color:#0284c7;"><b>${m.fuel.toLocaleString()} ج.م</b></td><td><b>${tot.toLocaleString()} ج.م</b></td><td>${diffHtml}</td></tr>`;
+            }).join('');
+
+            const brMap = {};
+            fMaint.forEach(r => {
+                const b = r.branch || 'غير محدد';
+                if (!brMap[b]) brMap[b] = { branch: b, cars: new Set(), count: 0, maint: 0, liters: 0, fuel: 0 };
+                brMap[b].cars.add(String(r.car).trim()); brMap[b].count++; brMap[b].maint += (+r.oil || 0) + (+r.parts || 0) + (+r.labor || 0);
+            });
+            fFuel.forEach(f => {
+                const b = f.branch || 'غير محدد';
+                if (!brMap[b]) brMap[b] = { branch: b, cars: new Set(), count: 0, maint: 0, liters: 0, fuel: 0 };
+                brMap[b].cars.add(String(f.car).trim()); brMap[b].liters += (+f.liters || 0); brMap[b].fuel += (+f.total || (+f.cost + (+f.fees || 0)) || 0);
+            });
+            const sortedBranches = Object.values(brMap).sort((a, b) => (b.maint + b.fuel) - (a.maint + a.fuel));
+            currentBranchSummary = sortedBranches;
+
+            document.querySelector('#branchTable tbody').innerHTML = sortedBranches.map(b => {
+                const tot = b.maint + b.fuel, carCnt = b.cars.size || 1;
+                return `<tr><td><span class="badge-branch">${b.branch}</span></td><td>${b.cars.size}</td><td>${b.count}</td><td>${b.maint.toLocaleString()} ج.م</td><td style="color:#0284c7;">${b.liters.toFixed(1)} لتر</td><td style="color:#0284c7;">${b.fuel.toLocaleString()} ج.م</td><td><b>${tot.toLocaleString()} ج.م</b></td><td>${Math.round(tot / carCnt).toLocaleString()} ج.م</td></tr>`;
+            }).join('');
+
+            const vehMap = {};
+            fMaint.forEach(r => {
+                const c = String(r.car).trim(); if (!c) return;
+                if (!vehMap[c]) vehMap[c] = { car: c, plate: safeCars[c]?.plate || r.plate || '', type: safeCars[c]?.type || r.type || '', branch: safeCars[c]?.branch || r.branch || '', count: 0, maint: 0, fuelCount: 0, liters: 0, fuel: 0, odos: [] };
+                vehMap[c].count++; vehMap[c].maint += (+r.oil || 0) + (+r.parts || 0) + (+r.labor || 0);
+                if (+r.odo > 0) vehMap[c].odos.push(+r.odo);
+            });
+            fFuel.forEach(f => {
+                const c = String(f.car).trim(); if (!c) return;
+                if (!vehMap[c]) vehMap[c] = { car: c, plate: safeCars[c]?.plate || f.plate || '', type: safeCars[c]?.type || '', branch: safeCars[c]?.branch || f.branch || '', count: 0, maint: 0, fuelCount: 0, liters: 0, fuel: 0, odos: [] };
+                vehMap[c].fuelCount++; vehMap[c].liters += (+f.liters || 0); vehMap[c].fuel += (+f.total || (+f.cost + (+f.fees || 0)) || 0);
+                if (+f.odo > 0) vehMap[c].odos.push(+f.odo);
+            });
+            const sortedVehicles = Object.values(vehMap).sort((a, b) => (b.maint + b.fuel) - (a.maint + a.fuel));
+            currentVehicleSummary = sortedVehicles;
+
+            document.querySelector('#vehicleTable tbody').innerHTML = sortedVehicles.map(v => {
+                const tot = v.maint + v.fuel;
+                let kmPerLiter = '—';
+                if (v.odos.length >= 2 && v.liters > 0) {
+                    const dist = Math.max(...v.odos) - Math.min(...v.odos);
+                    if (dist > 0) kmPerLiter = (dist / v.liters).toFixed(1) + ' كم/لتر';
+                }
+                return `<tr><td><b>${v.car}</b></td><td>${v.plate}</td><td>${v.type}</td><td><span class="badge-branch">${v.branch}</span></td><td>${v.count}</td><td>${v.maint.toLocaleString()} ج.م</td><td>${v.fuelCount}</td><td style="color:#0284c7;">${v.liters.toFixed(1)}</td><td>${kmPerLiter}</td><td style="color:#0284c7;">${v.fuel.toLocaleString()} ج.م</td><td><b>${tot.toLocaleString()} ج.م</b></td></tr>`;
+            }).join('');
+
+            renderCharts(sortedMonths, sortedBranches, tFuel, tOil, tParts, tLabor);
+        }
+
+        function renderCharts(months, branches, tFuel, tOil, tParts, tLabor) {
+            if (typeof Chart === 'undefined') return;
+
+            if (monthlyChartInstance) monthlyChartInstance.destroy();
+            monthlyChartInstance = new Chart(document.getElementById('monthlyChart'), {
+                type: 'bar',
+                data: {
+                    labels: months.map(m => formatMonthLabel(m.ym)),
+                    datasets: [
+                        { label: 'الوقود', data: months.map(m => m.fuel), backgroundColor: '#0284c7', borderRadius: 4 },
+                        { label: 'قطع غيار', data: months.map(m => m.parts), backgroundColor: '#ea580c', borderRadius: 4 },
+                        { label: 'زيوت وفلاتر', data: months.map(m => m.oil), backgroundColor: '#16a34a', borderRadius: 4 },
+                        { label: 'مصنعية', data: months.map(m => m.labor), backgroundColor: '#7c3aed', borderRadius: 4 }
+                    ]
+                },
+                options: { responsive: true, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+            });
+
+            if (branchChartInstance) branchChartInstance.destroy();
+            branchChartInstance = new Chart(document.getElementById('branchChart'), {
+                type: 'bar',
+                data: {
+                    labels: branches.map(b => b.branch),
+                    datasets: [
+                        { label: 'الوقود', data: branches.map(b => b.fuel), backgroundColor: '#0284c7', borderRadius: 4 },
+                        { label: 'الصيانة', data: branches.map(b => b.maint), backgroundColor: '#2563eb', borderRadius: 4 }
+                    ]
+                },
+                options: { responsive: true, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+            });
+
+            if (pieChartInstance) pieChartInstance.destroy();
+            pieChartInstance = new Chart(document.getElementById('costPieChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['وقود', 'قطع غيار', 'زيوت وفلاتر', 'مصنعية'],
+                    datasets: [{ data: [tFuel, tParts, tOil, tLabor], backgroundColor: ['#0284c7', '#ea580c', '#16a34a', '#7c3aed'] }]
+                },
+                options: { responsive: true }
+            });
+        }
+
+        function exportToExcel() {
+            if (typeof XLSX === 'undefined') { alert('مكتبة الإكسل قيد التحميل، حاول بعد لحظات'); return; }
+            const wb = XLSX.utils.book_new();
+            const wsMonths = XLSX.utils.json_to_sheet(currentMonthlySummary.map(m => ({
+                'الشهر': formatMonthLabel(m.ym), 'حركات الصيانة': m.count, 'زيوت وفلاتر': m.oil,
+                'قطع غيار': m.parts, 'مصنعية': m.labor, 'لترات الوقود': m.liters,
+                'تكلفة الوقود': m.fuel, 'الإجمالي الشامل': m.oil + m.parts + m.labor + m.fuel
+            })));
+            const wsBranches = XLSX.utils.json_to_sheet(currentBranchSummary.map(b => ({
+                'الفرع': b.branch, 'السيارات': b.cars.size, 'حركات الصيانة': b.count,
+                'إجمالي الصيانة': b.maint, 'لترات الوقود': b.liters, 'تكلفة الوقود': b.fuel, 'الإجمالي الشامل': b.maint + b.fuel
+            })));
+            const wsVehicles = XLSX.utils.json_to_sheet(currentVehicleSummary.map(v => ({
+                'كود السيارة': v.car, 'اللوحة': v.plate, 'النوع': v.type, 'الفرع': v.branch,
+                'حركات الصيانة': v.count, 'إجمالي الصيانة': v.maint, 'التفويلات': v.fuelCount,
+                'اللترات': v.liters, 'تكلفة الوقود': v.fuel, 'الإجمالي الشامل': v.maint + v.fuel
+            })));
+            XLSX.utils.book_append_sheet(wb, wsMonths, "التحليل الشهري");
+            XLSX.utils.book_append_sheet(wb, wsBranches, "مقارنة الفروع");
+            XLSX.utils.book_append_sheet(wb, wsVehicles, "تحليل السيارات");
+            XLSX.writeFile(wb, `SWAT_Analytics_${new Date().toISOString().slice(0,10)}.xlsx`);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (typeof records !== 'undefined' && records.length > 0) { populateFilters(); updateDashboard(); }
+            syncOnline();
+        });
+    </script>
 </body>
 </html>
