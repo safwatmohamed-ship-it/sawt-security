@@ -1,0 +1,11 @@
+خطوات التفعيل:
+1. ارفعي ملف manifest.json وملف sw.js في نفس المجلد الرئيسي على GitHub بجوار ملف index.html.
+2. ضعي صورة أيقونة التطبيق في نفس المجلد باسم icon.png (يفضل مقاس 512x512).
+3. افتحي ملف index.html وأضيفي السطور التالية قبل إغلاق وسم </head> مباشرة:
+
+<link rel="manifest" href="manifest.json">
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+</script>
