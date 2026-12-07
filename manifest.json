@@ -1,8 +1,16 @@
-"icons": [
-  {
-    "src": "icon.png.jpg",
-    "sizes": "512x512",
-    "type": "image/jpeg"
-  }
-]
+{
+  "name": "شركة سوات - إدارة صيانة الأسطول",
+  "short_name": "شركة سوات",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1f2937",
+  "icons": [
+    {
+      "src": "icon.png.jpg?v=2",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}
 
