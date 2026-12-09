@@ -248,8 +248,14 @@ function filterCompareCheckboxes(){const q=document.getElementById('compareSearc
 function selectAllCompare(s){document.querySelectorAll('#compareCheckboxList .checkbox-item').forEach(e=>{if(e.style.display!=='none')e.querySelector('input').checked=s});updateCustomComparison();}
 
 function updateCustomComparison(){
-  const mode=document.getElementById('compareMode').value,sel=Array.from(document.querySelectorAll('#compareCheckboxList input:checked')).map(c=>c.value);
-  const rows=sel.map(k=>{let mc=0,m=0,fc=0,lit=0,f=0;fMaint.forEach(r=>{if((mode==='BRANCH'?r.branch:r.car)===k){mc++;m+=(+r.oil||0)+(+r.parts||0)+(+r.labor||0)}});fFuel.forEach(x=>{if  const rows=sel.map(k=>{let mc=0,m=0,fc=0,lit=0,f=0;fMaint.forEach(r=>{if((mode==='BRANCH'?r.branch:r.car)===k){mc++;m+=(+r.oil||0)+(+r.parts||0)+(+r.labor||0)}});fFuel.forEach(x=>{if((mode==='BRANCH'?x.branch:x.car)===k){fc++;lit+=+x.liters||0;f+=+x.total||0}});return{l:mode==='BRANCH'?k:k+' ('+((carsDB[k]||{}).plate||'-')+')',mc,m:Math.round(m),fc,lit:Math.round(lit),f:Math.round(f),t:Math.round(m+f)};});
+  const mode=document.getElementById('compareMode').value;
+  const sel=Array.from(document.querySelectorAll('#compareCheckboxList input:checked')).map(c=>c.value);
+  const rows=sel.map(k=>{
+    let mc=0,m=0,fc=0,lit=0,f=0;
+    fMaint.forEach(r=>{if((mode==='BRANCH'?r.branch:r.car)===k){mc++;m+=(+r.oil||0)+(+r.parts||0)+(+r.labor||0);}});
+    fFuel.forEach(x=>{if((mode==='BRANCH'?x.branch:x.car)===k){fc++;lit+=+x.liters||0;f+=+x.total||0;}});
+    return{l:mode==='BRANCH'?k:k+' ('+((carsDB[k]||{}).plate||'-')+')',mc,m:Math.round(m),fc,lit:Math.round(lit),f:Math.round(f),t:Math.round(m+f)};
+  });
   document.querySelector('#customCompareTable tbody').innerHTML=rows.map(r=>`<tr><td><b>${r.l}</b></td><td>${r.mc}</td><td>${fmt(r.m)}</td><td>${r.fc}</td><td>${fmt(r.lit)}</td><td>${fmt(r.f)}</td><td style="color:#2563eb"><b>${fmt(r.t)} ج.م</b></td></tr>`).join('');
   if(typeof Chart==='undefined')return;regDL();if(cC)cC.destroy();
   cC=new Chart(document.getElementById('customCompareChart'),{type:'bar',data:{labels:rows.map(r=>r.l),datasets:[{label:'الوقود',data:rows.map(r=>r.f),backgroundColor:'#0284c7'},{label:'الصيانة',data:rows.map(r=>r.m),backgroundColor:'#2563eb'}]},options:{responsive:true,plugins:{datalabels:{display:c=>c.dataset.data[c.dataIndex]>0,color:'#fff',anchor:'center',align:'center',font:{weight:'bold',size:12},formatter:v=>fmt(v)}}}});
