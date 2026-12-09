@@ -5,12 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>شركة سوات — التحليلات ومقارنة الفروع والشهور والكوارتر</title>
 <script>
-["npm/chart.js@4.4.1/dist/chart.umd.min.js","npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js","npm/xlsx@0.18.5/dist/xlsx.full.min.js","npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"].forEach(function(p){
-  var s=document.createElement("script");
-  s.src="https://"+"cdn"+"."+"jsdelivr"+".net/"+p;
-  document.head.appendChild(s);
+function loadJS(p,cb){var s=document.createElement("script");s.src="https://"+"cdn"+"."+"jsdelivr"+".net/"+p;if(cb)s.onload=cb;document.head.appendChild(s);}
+loadJS("npm/chart.js@4.4.1/dist/chart.umd.min.js",function(){
+  loadJS("npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js",function(){
+    if(typeof Chart!=='undefined'&&typeof ChartDataLabels!=='undefined')Chart.register(ChartDataLabels);
+  });
 });
+loadJS("npm/xlsx@0.18.5/dist/xlsx.full.min.js");
+loadJS("npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js");
 </script>
+
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,sans-serif}
 body{background:#f1f5f9;color:#1e293b;padding:15px}
