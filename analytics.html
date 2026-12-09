@@ -262,10 +262,8 @@ function exportAllExcel(){if(typeof XLSX==='undefined')return;const wb=XLSX.util
 function exportSectionPDF(id,name,title){const el=document.getElementById(id);if(!el)return;if(typeof html2pdf==='undefined'){window.print();return;}const cl=el.cloneNode(true);cl.querySelectorAll('.export-pair,.checkbox-panel,.filters-bar,button').forEach(b=>b.remove());cl.querySelectorAll('.table-responsive').forEach(t=>{t.style.maxHeight='none';t.style.overflow='visible';});const w=document.createElement('div');w.style.cssText='direction:rtl;font-family:Tahoma,sans-serif;padding:15px;background:#fff;color:#0f172a;width:1100px;';w.innerHTML=`<div style="border-bottom:3px solid #0f172a;padding-bottom:8px;margin-bottom:12px"><h2>شركة سوات للأمن والحراسة ونقل الأموال</h2><p><b>${title}</b> — ${new Date().toLocaleDateString('ar-EG')}</p></div>`;w.appendChild(cl);html2pdf().set({margin:8,filename:name+'.pdf',image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,scrollY:0,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'}}).from(w).save();}
 
 window.addEventListener('load',fetchOnlineData);
-</script>
-</body>
-</html>
-function populateFilters(){
+
+  function populateFilters(){
   const bSel=document.getElementById('branchFilter'),vSel=document.getElementById('vehicleFilter');
   const bs=new Set();records.forEach(r=>{if(r.branch&&okB(r.branch))bs.add(r.branch)});fuelRecords.forEach(f=>{if(f.branch&&okB(f.branch))bs.add(f.branch)});
   bSel.innerHTML='<option value="ALL">كل الفروع</option>'+Array.from(bs).sort().map(b=>`<option value="${b}">${b}</option>`).join('');
