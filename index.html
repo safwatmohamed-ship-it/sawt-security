@@ -95,6 +95,7 @@
         <div class="nav-btns">
             <button class="btn btn-blue" onclick="openPanel('add-form')">+ تسجيل صيانة</button>
             <label class="btn btn-sky" style="cursor:pointer;">⛽ استيراد وقود PetroApp<input type="file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importPetroAppExcel(event)"></label>
+            <label class="btn btn-orange admin-only" style="cursor:pointer;">📥 استيراد صيانات قديمة<input type="file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="importMaintenanceExcel(event)"></label>
             <button class="btn btn-dark" onclick="openPanel('cars-list-panel')">بيانات السيارات</button>
             <button class="btn btn-cyan" onclick="openPanel('monthly-report-panel')">التقرير الشهري</button>
             <a href="analytics.html" class="btn btn-cyan">📊 التحليلات والرسوم</a>
