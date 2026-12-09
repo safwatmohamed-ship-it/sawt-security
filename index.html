@@ -7,11 +7,10 @@
     <link rel="manifest" href="manifest.json?v=2">
     <link rel="icon" type="image/jpeg" href="icon.png.jpg?v=2">
     <link rel="apple-touch-icon" href="icon.png.jpg?v=2">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script>
-        var s = document.createElement('script');
-        s.src = 'https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js';
-        document.head.appendChild(s);
-
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('sw.js');
         }
@@ -23,7 +22,7 @@
             --muted: #64748b; --blue: #2563eb; --green: #16a34a; --orange: #ea580c;
             --purple: #7c3aed; --cyan: #0891b2; --sky: #0284c7; --red: #dc2626;
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; }
         body { background: var(--bg); color: var(--text); padding: 15px; }
         .login-box { max-width: 380px; margin: 80px auto; background: var(--card); padding: 30px; border-radius: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); text-align: center; }
         .login-box img { height: 70px; margin-bottom: 10px; }
@@ -60,7 +59,7 @@
         .filters input, .filters select { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
         .table-container { background: var(--card); border-radius: 12px; max-height: 70vh; overflow-y: auto; overflow-x: auto; position: relative; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
         table { width: 100%; border-collapse: collapse; text-align: right; font-size: 0.85rem; }
-        th { background: #0f172a; padding: 11px; color: #ffffff; border-bottom: 2px solid #e2e8f0; white-space: nowrap; position: sticky; top: 0; z-index: 20; }
+        th { background: #0f172a; padding: 11px; color: #ffffff; border-bottom: 2px solid #e2e8f0; white-space: nowrap; position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
         td { padding: 10px 11px; border-bottom: 1px solid #f1f5f9; font-weight: 600; }
         #records-body tr td:nth-child(2) { cursor: pointer; color: #2563eb; text-decoration: underline; font-weight: 800; }
         #records-body tr td:nth-child(2):hover { color: #1d4ed8; background: #eff6ff; }
@@ -214,8 +213,9 @@
     <div id="monthly-report-panel" class="panel">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
             <h3 style="margin:0;">التقرير الشهري الشامل (صيانة + وقود)</h3>
-            <div style="display:flex; gap:8px; align-items:center;">
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                 <input type="month" id="report-month" onchange="generateMonthlyReport()" style="padding:6px 10px; border:1px solid #cbd5e1; border-radius:8px;">
+                <button class="btn btn-red" onclick="downloadProPDF('monthly-report-content', 'التقرير_الشهري_سوات')">📄 تحميل PDF</button>
                 <button class="btn btn-green" onclick="exportMonthlyCSV()">تصدير CSV</button>
                 <button class="btn btn-blue" onclick="printMonthlyReport()">طباعة</button>
                 <button class="btn btn-dark" onclick="closePanels()">إغلاق</button>
@@ -258,6 +258,6 @@
 <div id="print-area" style="display:none;"></div>
 
 <script src="app.js?v=18"></script>
-<script src="pro-features.js?v=1"></script>
+<script src="pro-features.js?v=2"></script>
 </body>
 </html>

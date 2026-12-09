@@ -1,6 +1,82 @@
 // =========================================================
-// حزمة المميزات الاحترافية الذكية - شركة سوات
+// حزمة المميزات الاحترافية الذكية + التصدير المباشر PDF - شركة سوات
 // =========================================================
+
+// 0. دالة موحدة لتحميل أي تقرير أو بطاقة كملف PDF رسمي مباشر
+async function downloadProPDF(elementId, filePrefix) {
+    const target = document.getElementById(elementId);
+    if (!target) { alert('لا يوجد محتوى لتصديره'); return; }
+    if (!target.innerHTML.trim()) { alert('الرجاء عرض البيانات أو اختيار الشهر أولاً'); return; }
+
+    if (typeof html2canvas === 'undefined' || typeof window.jspdf === 'undefined') {
+        alert('مكتبات PDF قيد التحميل، حاول مرة أخرى بعد ثوانٍ أو استخدم زر الطباعة.');
+        return;
+    }
+
+    const wrapper = document.createElement('div');
+    wrapper.style.cssText = 'position:fixed; left:-9999px; top:0; width:1050px; background:#ffffff; padding:25px; direction:rtl; font-family:Segoe UI, Tahoma, sans-serif; color:#1e293b;';
+
+    const nowStr = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+    wrapper.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0f172a; padding-bottom:12px; margin-bottom:18px;">
+            <div>
+                <h2 style="margin:0; color:#0f172a; font-size:20px;">شركة سوات للأمن والحراسة ونقل الأموال</h2>
+                <p style="margin:4px 0 0; color:#475569; font-size:13px; font-weight:bold;">إدارة الحركة وصيانة الأسطول — مستخرج رسمي</p>
+                <p style="margin:3px 0 0; color:#64748b; font-size:11px;">تاريخ الاستخراج: ${nowStr}</p>
+            </div>
+            <img src="logo.png" onerror="this.style.display='none'" style="height:60px;">
+        </div>
+        <div id="pdf-clone-body"></div>
+    `;
+
+    const clone = target.cloneNode(true);
+    clone.querySelectorAll('button, .no-print').forEach(el => el.remove());
+    clone.querySelectorAll('div').forEach(d => {
+        if (d.style.maxHeight) {
+            d.style.maxHeight = 'none';
+            d.style.overflow = 'visible';
+        }
+    });
+    wrapper.querySelector('#pdf-clone-body').appendChild(clone);
+    document.body.appendChild(wrapper);
+
+    try {
+        const canvas = await html2canvas(wrapper, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: '#ffffff'
+        });
+
+        const imgData = canvas.toDataURL('image/png');
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const margin = 8;
+        const imgWidth = pageWidth - margin * 2;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+        let heightLeft = imgHeight;
+        let position = margin;
+
+        pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
+        heightLeft -= (pageHeight - margin * 2);
+
+        while (heightLeft > 0) {
+            position = heightLeft - imgHeight + margin;
+            pdf.addPage();
+            pdf.addImage(imgData, 'PNG', margin, position, imgWidth, imgHeight);
+            heightLeft -= (pageHeight - margin * 2);
+        }
+
+        const dateTag = new Date().toISOString().slice(0, 10);
+        pdf.save(`${filePrefix}_${dateTag}.pdf`);
+    } catch (err) {
+        alert('حدث خطأ أثناء إنشاء ملف PDF: ' + err.message);
+    } finally {
+        document.body.removeChild(wrapper);
+    }
+}
 
 // 1. دالة فتح الملف التاريخي الكامل لأي سيارة عند الضغط على كودها
 function openCarHistoryCard(carCode) {
@@ -42,12 +118,15 @@ function openCarHistoryCard(carCode) {
 
     showProModal(`
         <div id="car-profile-print" style="direction:rtl;">
-            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0f172a; padding-bottom:12px; margin-bottom:15px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0f172a; padding-bottom:12px; margin-bottom:15px; flex-wrap:wrap; gap:8px;">
                 <div>
                     <h2 style="margin:0; color:#0f172a;">🗂️ السجل التاريخي الشامل للسيارة (${code})</h2>
                     <p style="margin:4px 0 0; color:#64748b; font-size:0.9rem;">اللوحة: <b>${car.plate || 'غير مسجل'}</b> | الفرع: <b>${car.branch || '-'}</b> | النوع: <b>${car.type || '-'} (${car.year || '-'})</b> | انتهاء الرخصة: <b>${car.licenseExpiry || '-'}</b></p>
                 </div>
-                <button class="btn btn-blue" onclick="printProSection('car-profile-print')">🖨️ طباعة الملف</button>
+                <div class="no-print" style="display:flex; gap:6px;">
+                    <button class="btn btn-red" onclick="downloadProPDF('car-profile-print', 'ملف_سيارة_${code}')">📄 تحميل PDF</button>
+                    <button class="btn btn-blue" onclick="printProSection('car-profile-print')">🖨️ طباعة</button>
+                </div>
             </div>
 
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:18px;">
@@ -95,7 +174,7 @@ function openAnomalyHunter() {
     });
     const sortedCars = Object.values(carTotals).sort((a, b) => b.total - a.total);
     const avgCost = sortedCars.reduce((acc, c) => acc + c.total, 0) / (sortedCars.length || 1);
-    const highSpenders = sortedCars.filter(c => c.total > avgCost * 1.8).slice(0, 15);
+    const highSpenders = sortedCars.filter(c => c.total > avgCost * 1.8).slice(0, 12);
 
     const repeatedAlerts = [];
     const byCar = {};
@@ -132,7 +211,7 @@ function openAnomalyHunter() {
         </tr>
     `).join('') || '<tr><td colspan="5" style="padding:10px; text-align:center;">لا توجد سيارات تتخطى ضعف المتوسط</td></tr>';
 
-    const repHtml = repeatedAlerts.slice(0, 25).map(a => `
+    const repHtml = repeatedAlerts.slice(0, 20).map(a => `
         <tr>
             <td style="padding:8px; border:1px solid #e2e8f0;"><a href="javascript:void(0)" onclick="openCarHistoryCard('${a.car}')" style="color:#2563eb; font-weight:bold;">${a.car}</a> (${a.plate})</td>
             <td style="padding:8px; border:1px solid #e2e8f0; color:#ea580c; font-weight:bold;">خلال ${a.days} أيام</td>
@@ -142,9 +221,14 @@ function openAnomalyHunter() {
     `).join('') || '<tr><td colspan="4" style="padding:10px; text-align:center;">لا توجد صيانات متكررة مشبوهة</td></tr>';
 
     showProModal(`
-        <div style="direction:rtl;">
-            <h2 style="color:#dc2626; margin-bottom:6px;">🕵️ رادار كشف التلاعب والشذوذ المالي</h2>
-            <p style="color:#64748b; font-size:0.88rem; margin-bottom:16px;">متوسط تكلفة السيارة الواحدة في الأسطول: <b>${Math.round(avgCost).toLocaleString()} ج.م</b></p>
+        <div id="anomaly-report-print" style="direction:rtl;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                <div>
+                    <h2 style="color:#dc2626; margin:0;">🕵️ رادار كشف التلاعب والشذوذ المالي</h2>
+                    <p style="color:#64748b; font-size:0.88rem; margin:4px 0 0;">متوسط تكلفة السيارة الواحدة في الأسطول: <b>${Math.round(avgCost).toLocaleString()} ج.م</b></p>
+                </div>
+                <button class="btn btn-red no-print" onclick="downloadProPDF('anomaly-report-print', 'تقرير_كشف_الشذوذ_سوات')">📄 تحميل PDF</button>
+            </div>
 
             <h4 style="color:#0f172a; margin-bottom:8px;">🔥 1. أعلى السيارات استنزافاً للميزانية (تخطت 180% من متوسط الأسطول):</h4>
             <div style="max-height:220px; overflow-y:auto; margin-bottom:18px; border:1px solid #cbd5e1; border-radius:8px;">
@@ -181,7 +265,7 @@ function sendWhatsAppOrder(id) {
     window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
 }
 
-// 4. التنبيهات الذكية للتراخيص فقط (بدلاً من تنبيه الزيوت المزعج)
+// 4. التنبيهات الذكية للتراخيص فقط
 function renderSmartLicenseAlerts() {
     const wrapper = document.getElementById('alerts-wrapper');
     if (!wrapper || typeof carsDB === 'undefined') return;
@@ -228,7 +312,7 @@ function showProModal(innerHtml) {
     }
     modal.style.display = 'flex';
     modal.innerHTML = `<div style="background:#fff; width:100%; max-width:920px; max-height:90vh; overflow-y:auto; border-radius:14px; padding:22px; position:relative; box-shadow:0 20px 40px rgba(0,0,0,0.3);">
-        <button onclick="document.getElementById('pro-feature-modal').style.display='none'" style="position:sticky; top:0; float:left; background:#dc2626; color:#fff; border:none; border-radius:8px; padding:5px 12px; font-weight:bold; cursor:pointer;">✕ إغلاق</button>
+        <button class="no-print" onclick="document.getElementById('pro-feature-modal').style.display='none'" style="position:sticky; top:0; float:left; background:#dc2626; color:#fff; border:none; border-radius:8px; padding:5px 12px; font-weight:bold; cursor:pointer; z-index:10;">✕ إغلاق</button>
         ${innerHtml}
     </div>`;
 }
@@ -242,20 +326,6 @@ function printProSection(elementId) {
     pa.style.display = 'none';
 }
 
-// حقن التنسيقات الثابتة (Freeze Header) تلقائياً
-(function injectFreezeStyles() {
-    const style = document.createElement('style');
-    style.textContent = `
-        .navbar { position: sticky; top: 0; z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
-        .table-container { max-height: 70vh; overflow-y: auto; overflow-x: auto; position: relative; }
-        .table-container thead th { position: sticky; top: 0; z-index: 20; background: #0f172a !important; color: #ffffff !important; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-        #records-body tr td:nth-child(2) { cursor: pointer; color: #2563eb; text-decoration: underline; font-weight: 800; }
-        #records-body tr td:nth-child(2):hover { color: #1d4ed8; background: #eff6ff; }
-    `;
-    document.head.appendChild(style);
-})();
-
-// مراقبة الجدول لإضافة زر الواتساب وتفعيل الضغط على كود السيارة وتحديث التنبيهات الذكية
 setInterval(() => {
     const tbody = document.getElementById('records-body');
     if (tbody) {
