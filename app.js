@@ -12,13 +12,32 @@ let serverUsers = [];
 
 function normalizeDate(d) {
     if (!d) return "";
+    if (typeof d === "number" && d > 20000 && d < 80000) {
+        const utcDays = Math.floor(d - 25569);
+        const dtExcel = new Date(utcDays * 86400 * 1000);
+        return dtExcel.toISOString().split("T")[0];
+    }
     if (d instanceof Date && !isNaN(d.getTime())) {
         return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, '0') + "-" + String(d.getDate()).padStart(2, '0');
     }
     let s = String(d).trim();
+    if (/^\d{5}(\.\d+)?$/.test(s)) {
+        const num = parseFloat(s);
+        if (num > 20000 && num < 80000) {
+            const dtExcel = new Date(Math.floor(num - 25569) * 86400 * 1000);
+            return dtExcel.toISOString().split("T")[0];
+        }
+    }
     if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.substring(0, 10);
     let m = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
-    if (m) return m[3] + "-" + m[2].padStart(2, '0') + "-" + m[1].padStart(2, '0');
+    if (m) {
+        let p1Num = parseInt(m[1], 10);
+        let p2Num = parseInt(m[2], 10);
+        if (p2Num > 12 && p1Num <= 12) {
+            return m[3] + "-" + String(p1Num).padStart(2, '0') + "-" + String(p2Num).padStart(2, '0');
+        }
+        return m[3] + "-" + String(p2Num).padStart(2, '0') + "-" + String(p1Num).padStart(2, '0');
+    }
     let dt = new Date(s);
     if (!isNaN(dt.getTime())) {
         return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, '0') + "-" + String(dt.getDate()).padStart(2, '0');
@@ -100,7 +119,7 @@ async function syncOnline() {
         }
         if (data.extraBranches) data.extraBranches.forEach(b => { if (!branchesDB.includes(b)) branchesDB.push(b); });
         if (data.users && Array.isArray(data.users)) serverUsers = data.users;
-        if (st) st.innerText = "متصل أونلاين ✓ (" + Object.keys(carsDB).length + " سيارة)";
+        if (st) st.innerText = "متصل أونلاين ✓ (" + Object.keys(carsDB).length + " سيارة | " + records.length + " صيانة)";
         updateBranchesUI(); renderTable(); renderCarsDirectory(); renderUsersTable(); checkAllAlerts();
     } catch (e) {
         if (st) st.innerText = "خطأ في الاتصال بالسيرفر";
@@ -108,15 +127,34 @@ async function syncOnline() {
 }
 
 async function sendToServer(payload) {
+    const st = document.getElementById('sync-status');
+    if ((payload.action === "import_records" || payload.action === "import_fuel") && Array.isArray(payload.rows) && payload.rows.length > 50) {
+        const chunkSize = 50;
+        for (let i = 0; i < payload.rows.length; i += chunkSize) {
+            const chunk = payload.rows.slice(i, i + chunkSize);
+            if (st) st.innerText = `جاري رفع البيانات (${Math.min(i + chunkSize, payload.rows.length)} / ${payload.rows.length})...`;
+            await fetch(API_URL, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action: payload.action, rows: chunk })
+            });
+            await new Promise(r => setTimeout(r, 600));
+        }
+        setTimeout(syncOnline, 2500);
+        return;
+    }
+
     await fetch(API_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-    setTimeout(syncOnline, 1800);
+    setTimeout(syncOnline, 2200);
 }
+
 (function(){
     var s1 = document.createElement('script');
-    s1.src = 'https://cdnjs.' + 'https://cloudflare.com';
+    s1.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
     s1.onerror = function() {
         var s2 = document.createElement('script');
-        s2.src = 'https://unpkg.' + 'com/xlsx@0.18.5/dist/xlsx.full.min.js';
+        s2.src = 'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js';
         document.head.appendChild(s2);
     };
     document.head.appendChild(s1);
@@ -241,9 +279,17 @@ function importPetroAppExcel(event) {
     reader.readAsArrayBuffer(file);
 }
 
+function enableDecimalInputs() {
+    ['in-oil', 'in-parts', 'in-labor', 'in-km'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute('step', 'any');
+    });
+}
+
 function startApp() {
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('app-container').style.display = 'block';
+    enableDecimalInputs();
     const dt = document.getElementById('in-date'); if (dt) dt.valueAsDate = new Date();
     const rm = document.getElementById('report-month'); if (rm) rm.value = new Date().toISOString().slice(0, 7);
     const isAdmin = currentUser && currentUser.role === 'admin';
@@ -260,6 +306,7 @@ function openPanel(id) {
         const el = document.getElementById(p);
         if (el) el.style.display = (p === id && el.style.display !== 'block') ? 'block' : 'none';
     });
+    if (id === 'add-form') enableDecimalInputs();
     if (id === 'monthly-report-panel') generateMonthlyReport();
     if (id === 'users-panel') { updateBranchesUI(); renderUsersTable(); }
 }
@@ -314,8 +361,8 @@ document.getElementById('form-maint')?.addEventListener('submit', function(e) {
     if (!isBranchAllowed(selectedBranch)) { alert('غير مسموح لك بتسجيل صيانة لفرع: ' + selectedBranch); return; }
     const rec = {
         id: editId || Date.now(), car: code, plate: c.plate, type: c.type || '-', branch: selectedBranch,
-        date: normalizeDate(document.getElementById('in-date').value), oil: +document.getElementById('in-oil').value || 0,
-        parts: +document.getElementById('in-parts').value || 0, labor: +document.getElementById('in-labor').value || 0,
+        date: normalizeDate(document.getElementById('in-date').value), oil: parseFloat(document.getElementById('in-oil').value) || 0,
+        parts: parseFloat(document.getElementById('in-parts').value) || 0, labor: parseFloat(document.getElementById('in-labor').value) || 0,
         km: document.getElementById('in-km').value || '-', invoiceUrl: document.getElementById('in-invoice').value.trim(),
         desc: document.getElementById('in-desc').value, by: currentUser.name
     };
@@ -333,6 +380,7 @@ document.getElementById('form-maint')?.addEventListener('submit', function(e) {
 function startEditRecord(id) {
     const r = records.find(x => String(x.id) === String(id));
     if (!r) return;
+    enableDecimalInputs();
     document.getElementById('add-form').style.display = 'block';
     document.getElementById('edit-record-id').value = r.id;
     document.getElementById('in-car').value = r.car;
@@ -376,7 +424,7 @@ function printMaintenanceOrder(id) {
         '<tr style="background:#0f172a; color:white;"><th style="padding:10px; border:1px solid #0f172a;">تكلفة الزيوت والفلاتر</th><th style="padding:10px; border:1px solid #0f172a;">تكلفة قطع الغيار</th><th style="padding:10px; border:1px solid #0f172a;">تكلفة المصنعية</th><th style="padding:10px; border:1px solid #0f172a;">الإجمالي الكلي</th></tr>' +
         '<tr><td style="padding:12px; border:1px solid #cbd5e1;">' + r.oil + ' ج.م</td><td style="padding:12px; border:1px solid #cbd5e1;">' + r.parts + ' ج.م</td><td style="padding:12px; border:1px solid #cbd5e1;">' + r.labor + ' ج.م</td><td style="padding:12px; border:1px solid #cbd5e1; font-size:16px;"><b>' + total + ' ج.م</b></td></tr></table>' +
         '<div style="display:flex; justify-content:space-between; text-align:center; margin-top:40px;">' +
-'<div><b>توقيع مشرف الحركة</b><br><br>......................</div><div><b>توقيع مدير الصيانة</b><br><br>......................</div><div><b>اعتماد الإدارة المالية</b><br><br>......................</div></div></div>';
+        '<div><b>توقيع مشرف الحركة</b><br><br>......................</div><div><b>توقيع مدير الصيانة</b><br><br>......................</div><div><b>اعتماد الإدارة المالية</b><br><br>......................</div></div></div>';
     window.print(); pa.style.display = 'none';
 }
 
@@ -516,7 +564,7 @@ document.getElementById('form-pass')?.addEventListener('submit', function(e) {
     e.preventDefault();
     const p1v = document.getElementById('new-pass-1').value.trim(), p2v = document.getElementById('new-pass-2').value.trim();
     if (p1v !== p2v) { alert('كلمتا المرور غير متطابقتين!'); return; }
- currentUser.password = p1v; sessionStorage.setItem('swat_user', JSON.stringify(currentUser));
+    currentUser.password = p1v; sessionStorage.setItem('swat_user', JSON.stringify(currentUser));
     sendToServer({ action: "change_password", username: currentUser.username, newPassword: p1v });
     alert('تم تغيير كلمة المرور بنجاح!'); this.reset(); closePanels();
 });
@@ -714,6 +762,7 @@ function exportToCSV() {
 }
 
 if (sessionStorage.getItem('swat_user')) { currentUser = JSON.parse(sessionStorage.getItem('swat_user')); startApp(); syncOnline(); }
+
 function importMaintenanceExcel(event) {
     const file = event.target.files[0];
     if (!file) return;
@@ -737,17 +786,6 @@ function importMaintenanceExcel(event) {
                 return Number(cleaned) || 0;
             };
 
-            // دالة تحويل رقم تاريخ الإكسل (مثل 46032) إلى YYYY-MM-DD
-            const parseExcelDate = (val) => {
-                if (!val) return "";
-                if (typeof val === "number" && val > 20000) {
-                    const utcDays = Math.floor(val - 25569);
-                    const d = new Date(utcDays * 86400 * 1000);
-                    return d.toISOString().split("T")[0];
-                }
-                return normalizeDate(val);
-            };
-
             const newRecords = [];
             for (let i = 1; i < rowsMatrix.length; i++) {
                 const r = rowsMatrix[i];
@@ -756,12 +794,12 @@ function importMaintenanceExcel(event) {
 
                 const carInfo = carsDB[carCode] || {};
 
-                const dateStr = parseExcelDate(r[2]); // العمود C: التاريخ مضبوط
-                const oil = parseMoney(r[3]);         // العمود D: تكلفة الزيوت والفلاتر
-                const parts = parseMoney(r[4]);       // العمود E: تكلفة قطع الغيار
-                const labor = parseMoney(r[5]);       // العمود F: مصنعيه
-                const km = String(r[7] || "-").trim() || "-"; // العمود H: ك م الصيانه
-                const desc = String(r[8] || "صيانة سابقة").trim(); // العمود I: البيان
+                const dateStr = normalizeDate(r[2]);
+                const oil = parseMoney(r[3]);
+                const parts = parseMoney(r[4]);
+                const labor = parseMoney(r[5]);
+                const km = String(r[7] || "-").trim() || "-";
+                const desc = String(r[8] || "صيانة سابقة").trim();
 
                 const recObj = {
                     id: "IMP-" + Date.now() + "-" + i,
