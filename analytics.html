@@ -1,108 +1,267 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>شركة سوات — التحليلات ومقارنة الفروع والشهور والكوارتر</title>
-    <script src="https://cloudflare.com"></script>
-    <script src="https://cloudflare.com"></script>
-    <script src="https://cloudflare.com"></script>
-    <script src="https://cloudflare.com"></script>
-
-    <style>
-        :root {
-            --navy-dark: #0f172a; --bg-gray: #f1f5f9; --card-bg: #ffffff;
-            --text-main: #1e293b; --text-muted: #64748b; --blue: #2563eb;
-            --green: #16a34a; --purple: #7c3aed; --orange: #ea580c;
-            --cyan: #0891b2; --sky: #0284c7; --red: #dc2626;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: var(--bg-gray); color: var(--text-main); padding: 15px; }
-        .top-navbar { position: sticky; top: 0; z-index: 1000; background: var(--navy-dark); color: white; padding: 14px 24px; border-radius: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); margin-bottom: 20px; }
-        .brand-title { display: flex; align-items: center; gap: 12px; }
-        .brand-title img { height: 42px; border-radius: 6px; }
-        .brand-title h1 { font-size: 1.15rem; font-weight: 800; }
-        .badge-online { background: rgba(22, 163, 74, 0.2); color: #4ade80; border: 1px solid #16a34a; padding: 3px 12px; border-radius: 20px; font-size: 0.78rem; font-weight: 700; }
-        .nav-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-        .btn { border: none; padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 0.82rem; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 5px; color: white; text-decoration: none; }
-        .btn:hover { opacity: 0.9; transform: translateY(-1px); }
-        .btn-excel { background: var(--green); } .btn-pdf { background: var(--red); } .btn-sync { background: var(--blue); } .btn-back { background: #334155; }
-        .filters-bar { background: var(--card-bg); padding: 16px 20px; border-radius: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 15px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); margin-bottom: 20px; align-items: end; }
-        .filter-group { display: flex; flex-direction: column; gap: 5px; }
-        .filter-group label { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); }
-        .filter-group select, .filter-group input { padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; outline: none; background: #f8fafc; }
-        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 15px; margin-bottom: 20px; }
-        .kpi-card { background: var(--card-bg); padding: 16px 18px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); border-right: 5px solid var(--blue); display: flex; flex-direction: column; justify-content: space-between; }
-        .kpi-card.total { border-right-color: var(--blue); } .kpi-card.fuel { border-right-color: var(--sky); }
-        .kpi-card.oil { border-right-color: var(--green); } .kpi-card.parts { border-right-color: var(--orange); }
-        .kpi-card.labor { border-right-color: var(--purple); } .kpi-card.count { border-right-color: var(--cyan); }
-        .kpi-title { font-size: 0.82rem; color: var(--text-muted); font-weight: 700; margin-bottom: 6px; }
-        .kpi-value { font-size: 1.3rem; font-weight: 800; color: var(--navy-dark); }
-        .kpi-sub { font-size: 0.78rem; color: var(--sky); font-weight: 700; margin-top: 3px; }
-        .charts-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; margin-bottom: 20px; }
-        .full-width-chart { margin-bottom: 20px; }
-        @media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
-        .card-box { background: var(--card-bg); padding: 20px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); margin-bottom: 20px; }
-        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; gap: 8px; }
-        .card-header h2 { font-size: 1.05rem; font-weight: 800; color: var(--navy-dark); }
-        .export-pair { display: inline-flex; gap: 6px; }
-        .table-responsive { overflow-x: auto; max-height: 450px; }
-        table { width: 100%; border-collapse: collapse; text-align: right; font-size: 0.85rem; }
-        th { background: #0f172a; color: #ffffff; font-weight: 700; padding: 11px; position: sticky; top: 0; z-index: 10; white-space: nowrap; }
-        td { padding: 10px 11px; border-bottom: 1px solid #f1f5f9; font-weight: 600; white-space: nowrap; }
-        tr:hover td { background: #f8fafc; }
-        .badge-branch { background: #e0e7ff; color: #3730a3; padding: 3px 8px; border-radius: 6px; font-size: 0.8rem; }
-        .trend-up { color: var(--red); font-weight: 700; } .trend-down { color: var(--green); font-weight: 700; } .trend-neutral { color: var(--text-muted); }
-        .checkbox-panel { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-bottom: 15px; }
-        .checkbox-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 8px; max-height: 170px; overflow-y: auto; margin-top: 10px; }
-        .checkbox-item { background: #fff; border: 1px solid #e2e8f0; padding: 6px 10px; border-radius: 7px; display: flex; align-items: center; gap: 7px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
-        .checkbox-item:hover { border-color: var(--blue); background: #eff6ff; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>شركة سوات — التحليلات ومقارنة الفروع والشهور والكوارتر</title>
+<script src="https://jsdelivr.net"></script>
+<script src="https://jsdelivr.net"></script>
+<script src="https://jsdelivr.net"></script>
+<script src="https://jsdelivr.net"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,sans-serif}
+body{background:#f1f5f9;color:#1e293b;padding:15px}
+.top-navbar{position:sticky;top:0;z-index:1000;background:#0f172a;color:#fff;padding:14px 20px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+.brand-title{display:flex;align-items:center;gap:10px}
+.brand-title img{height:40px;border-radius:6px}
+.brand-title h1{font-size:1.1rem;font-weight:800}
+.badge-online{background:rgba(22,163,74,.2);color:#4ade80;border:1px solid #16a34a;padding:3px 10px;border-radius:20px;font-size:.78rem;font-weight:700}
+.nav-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:none;padding:8px 13px;border-radius:8px;font-weight:700;font-size:.82rem;cursor:pointer;color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
+.btn-excel{background:#16a34a}.btn-pdf{background:#dc2626}.btn-sync{background:#2563eb}.btn-back{background:#334155}
+.filters-bar,.kpi-grid{display:grid;gap:14px;margin-bottom:18px}
+.filters-bar{background:#fff;padding:15px;border-radius:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.filter-group{display:flex;flex-direction:column;gap:5px}
+.filter-group label{font-size:.8rem;font-weight:700;color:#64748b}
+.filter-group select,.filter-group input{padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}
+.kpi-grid{grid-template-columns:repeat(auto-fit,minmax(175px,1fr))}
+.kpi-card{background:#fff;padding:15px;border-radius:12px;border-right:5px solid #2563eb}
+.kpi-card.fuel{border-right-color:#0284c7}.kpi-card.oil{border-right-color:#16a34a}.kpi-card.parts{border-right-color:#ea580c}.kpi-card.labor{border-right-color:#7c3aed}.kpi-card.count{border-right-color:#0891b2}
+.kpi-title{font-size:.8rem;color:#64748b;font-weight:700;display:block;margin-bottom:5px}
+.kpi-value{font-size:1.25rem;font-weight:800;color:#0f172a}
+.kpi-sub{font-size:.76rem;color:#0284c7;font-weight:700;display:block;margin-top:3px}
+.charts-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;margin-bottom:18px}
+@media(max-width:900px){.charts-grid{grid-template-columns:1fr}}
+.card-box{background:#fff;padding:18px;border-radius:12px;margin-bottom:18px}
+.card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:9px;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;gap:8px}
+.card-header h2{font-size:1rem;font-weight:800;color:#0f172a}
+.export-pair{display:inline-flex;gap:6px}
+.table-responsive{overflow-x:auto;max-height:420px}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:.84rem}
+th{background:#0f172a;color:#fff;padding:10px;position:sticky;top:0;z-index:10;white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid #f1f5f9;font-weight:600;white-space:nowrap}
+.badge-branch{background:#e0e7ff;color:#3730a3;padding:3px 8px;border-radius:6px;font-size:.8rem}
+.trend-up{color:#dc2626;font-weight:700}.trend-down{color:#16a34a;font-weight:700}
+.checkbox-panel{background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin-bottom:14px}
+.checkbox-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;max-height:160px;overflow-y:auto;margin-top:10px}
+.checkbox-item{background:#fff;border:1px solid #e2e8f0;padding:6px 10px;border-radius:7px;display:flex;align-items:center;gap:7px;font-size:.82rem;font-weight:700;cursor:pointer}
+</style>
 </head>
 <body>
+<header class="top-navbar">
+  <div class="brand-title">
+    <img src="logo.png" onerror="this.style.display='none'" alt="SWAT">
+    <h1>شركة سوات — التحليلات ومقارنة الفروع والشهور والكوارتر</h1>
+    <span class="badge-online" id="sync-status">جاري الاتصال بالسيرفر...</span>
+  </div>
+  <div class="nav-actions">
+    <button class="btn btn-excel" onclick="exportAllExcel()">📊 Excel الشامل</button>
+    <button class="btn btn-pdf" onclick="exportSectionPDF('analytics-main','تحليلات_سوات_الشاملة','تقرير التحليلات المالية والتشغيلية الشامل')">📄 PDF الشامل</button>
+    <button class="btn btn-sync" onclick="fetchOnlineData()">تحديث ↻</button>
+    <a href="index.html" class="btn btn-back">العودة للسيستم</a>
+  </div>
+</header>
 
-    <header class="top-navbar">
-        <div class="brand-title">
-            <img src="logo.png" onerror="this.style.display='none'" alt="SWAT">
-            <h1>شركة سوات — التحليلات ومقارنة الفروع والشهور والكوارتر</h1>
-            <span class="badge-online" id="sync-status">جاري الاتصال بالسيرفر...</span>
-        </div>
-        <div class="nav-actions">
-            <button class="btn btn-excel" onclick="exportAllExcel()">📊 تصدير Excel الشامل</button>
-            <button class="btn btn-pdf" onclick="exportSectionPDF('analytics-main-container', 'تقرير_التحليلات_الشامل_سوات', 'تقرير التحليلات المالية والتشغيلية الشامل')">📄 تصدير PDF الشامل</button>
-            <button class="btn btn-sync" onclick="fetchOnlineData()">تحديث ↻</button>
-            <a href="index.html" class="btn btn-back">العودة للسيستم</a>
-        </div>
-    </header>
+<div id="analytics-main">
+  <section class="filters-bar">
+    <div class="filter-group"><label>الفرع</label><select id="branchFilter" onchange="updateDashboard()"><option value="ALL">كل الفروع المتاحة</option></select></div>
+    <div class="filter-group"><label>السيارة</label><select id="vehicleFilter" onchange="updateDashboard()"><option value="ALL">كل السيارات</option></select></div>
+    <div class="filter-group"><label>من تاريخ</label><input type="date" id="dateFrom" onchange="updateDashboard()"></div>
+    <div class="filter-group"><label>إلى تاريخ</label><input type="date" id="dateTo" onchange="updateDashboard()"></div>
+  </section>
 
-    <div id="analytics-main-container">
-        <section class="filters-bar">
-            <div class="filter-group"><label>الفرع</label><select id="branchFilter" onchange="updateDashboard()"><option value="ALL">كل الفروع المتاحة</option></select></div>
-            <div class="filter-group"><label>السيارة (كود / لوحة)</label><select id="vehicleFilter" onchange="updateDashboard()"><option value="ALL">كل السيارات (تحليل شامل)</option></select></div>
-            <div class="filter-group"><label>من تاريخ</label><input type="date" id="dateFrom" onchange="updateDashboard()"></div>
-            <div class="filter-group"><label>إلى تاريخ</label><input type="date" id="dateTo" onchange="updateDashboard()"></div>
-        </section>
+  <section class="kpi-grid">
+    <div class="kpi-card"><span class="kpi-title">الإجمالي الشامل</span><span class="kpi-value" id="kpiTotal">0 ج.م</span></div>
+    <div class="kpi-card fuel"><span class="kpi-title">⛽ الوقود (PetroApp)</span><span class="kpi-value" id="kpiFuel">0 ج.م</span><span class="kpi-sub" id="kpiFuelLiters">0 لتر</span></div>
+    <div class="kpi-card oil"><span class="kpi-title">زيوت وفلاتر</span><span class="kpi-value" id="kpiOil">0 ج.م</span></div>
+    <div class="kpi-card parts"><span class="kpi-title">قطع غيار</span><span class="kpi-value" id="kpiParts">0 ج.م</span></div>
+    <div class="kpi-card labor"><span class="kpi-title">مصنعية</span><span class="kpi-value" id="kpiLabor">0 ج.م</span></div>
+    <div class="kpi-card count"><span class="kpi-title">حركات الصيانة</span><span class="kpi-value" id="kpiCount">0</span></div>
+  </section>
 
-        <section class="kpi-grid">
-            <div class="kpi-card total"><span class="kpi-title">الإجمالي الشامل (صيانة + وقود)</span><span class="kpi-value" id="kpiTotal">0 ج.م</span></div>
-            <div class="kpi-card fuel"><span class="kpi-title">⛽ إجمالي الوقود (PetroApp)</span><span class="kpi-value" id="kpiFuel">0 ج.م</span><span class="kpi-sub" id="kpiFuelLiters">0 لتر | 0 تفويلة</span></div>
-            <div class="kpi-card oil"><span class="kpi-title">زيوت وفلاتر</span><span class="kpi-value" id="kpiOil">0 ج.م</span></div>
-            <div class="kpi-card parts"><span class="kpi-title">قطع غيار</span><span class="kpi-value" id="kpiParts">0 ج.م</span></div>
-            <div class="kpi-card labor"><span class="kpi-title">مصنعية</span><span class="kpi-value" id="kpiLabor">0 ج.م</span></div>
-            <div class="kpi-card count"><span class="kpi-title">حركات الصيانة</span><span class="kpi-value" id="kpiCount">0</span></div>
-        </section>
+  <section class="card-box" id="sec-compare">
+    <div class="card-header">
+      <h2>⚖️ المقارنة المتعددة التفاعلية (حدد أكثر من فرع أو سيارة)</h2>
+      <div class="export-pair">
+        <button class="btn btn-excel" onclick="exportTableExcel('customCompareTable','مقارنة_مخصصة')">📊 Excel</button>
+        <button class="btn btn-pdf" onclick="exportSectionPDF('sec-compare','مقارنة_مخصصة','تقرير المقارنة المخصصة')">📄 PDF</button>
+      </div>
+    </div>
+    <div class="checkbox-panel">
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <select id="compareMode" onchange="buildCompareCheckboxes()" style="padding:7px;border-radius:8px;border:1px solid #cbd5e1;font-weight:bold">
+          <option value="BRANCH">مقارنة بين الفروع</option>
+          <option value="VEHICLE">مقارنة بين السيارات</option>
+        </select>
+        <input type="text" id="compareSearch" onkeyup="filterCompareCheckboxes()" placeholder="🔍 بحث..." style="padding:7px;border-radius:8px;border:1px solid #cbd5e1">
+        <button class="btn btn-sync" onclick="selectAllCompare(true)">تحديد الكل</button>
+        <button class="btn btn-back" onclick="selectAllCompare(false)">إلغاء الكل</button>
+      </div>
+      <div class="checkbox-list" id="compareCheckboxList"></div>
+    </div>
+    <div style="margin-bottom:14px"><canvas id="customCompareChart" height="90"></canvas></div>
+    <div class="table-responsive"><table id="customCompareTable"><thead><tr><th>البند</th><th>الصيانات</th><th>تكلفة الصيانة</th><th>التفويلات</th><th>اللترات</th><th>تكلفة الوقود</th><th>الإجمالي</th></tr></thead><tbody></tbody></table></div>
+  </section>
 
-        <section class="card-box" id="custom-compare-section">
-            <div class="card-header">
-                <h2>⚖️ المقارنة المتعددة التفاعلية (حدد أكثر من فرع أو أكثر من سيارة)</h2>
-                <div class="export-pair">
-                    <button class="btn btn-excel" onclick="exportTableExcel('customCompareTable', 'مقارنة_مخصصة')">📊 Excel</button>
-                    <button class="btn btn-pdf" onclick="exportSectionPDF('custom-compare-section', 'مقارنة_مخصصة_سوات', 'تقرير المقارنة المخصصة بين الفروع / السيارات')">📄 PDF</button>
-                </div>
-            </div>
-            <div class="checkbox-panel">
-                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-                    <select id="compareMode" onchange="buildCompareCheckboxes()" style="padding:7px 12px; border-radius:8px; border:1px solid #cbd5e1; font-weight:bold;">
-                        <option value="BRANCH">مقارنة بين الفروع (اختر الفروع)</option>
-                        <option value="VEHICLE">مقارنة بين السيارات (اختر السيارات)</option>
-                    </select>
+  <section class="card-box" id="sec-quarter">
+    <div class="card-header">
+      <h2>📅 المقارنة الربع سنوية (الكوارتر Q1 / Q2 / Q3 / Q4)</h2>
+      <div class="export-pair">
+        <button class="btn btn-excel" onclick="exportTableExcel('quarterTable','الكوارتر')">📊 Excel</button>
+        <button class="btn btn-pdf" onclick="exportSectionPDF('sec-quarter','الكوارتر','تقرير المقارنة الربع سنوية')">📄 PDF</button>
+      </div>
+    </div>
+    <div style="margin-bottom:14px"><canvas id="quarterChart" height="80"></canvas></div>
+    <div class="table-responsive"><table id="quarterTable"><thead><tr><th>الربع السنوي</th><th>الصيانات</th><th>زيوت</th><th>قطع غيار</th><th>مصنعية</th><th>اللترات</th><th>الوقود</th><th>الإجمالي</th><th>التغير</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="card-box">
+    <div class="card-header"><h2>التحليل الشهري لتطور المصاريف الشاملة</h2></div>
+    <canvas id="monthlyChart" height="85"></canvas>
+  </section>
+
+  <section class="charts-grid">
+    <div class="card-box"><div class="card-header"><h2>مقارنة مصاريف الفروع</h2></div><canvas id="branchChart" height="145"></canvas></div>
+    <div class="card-box"><div class="card-header"><h2>توزيع بنود التشغيل</h2></div><canvas id="costPieChart" height="145"></canvas></div>
+  </section>
+
+  <section class="card-box" id="sec-monthly">
+    <div class="card-header">
+      <h2>جدول التحليل الشهري ونسبة التغير</h2>
+      <div class="export-pair">
+        <button class="btn btn-excel" onclick="exportTableExcel('monthlyTable','التحليل_الشهري')">📊 Excel</button>
+        <button class="btn btn-pdf" onclick="exportSectionPDF('sec-monthly','التحليل_الشهري','تقرير التحليل الشهري')">📄 PDF</button>
+      </div>
+    </div>
+     <div class="table-responsive"><table id="monthlyTable"><thead><tr><th>الشهر</th><th>الصيانات</th><th>زيوت</th><th>قطع غيار</th><th>مصنعية</th><th>اللترات</th><th>الوقود</th><th>الإجمالي</th><th>التغير</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="card-box" id="sec-branch">
+    <div class="card-header">
+      <h2>جدول مقارنة كفاءة ومصاريف الفروع</h2>
+      <div class="export-pair">
+        <button class="btn btn-excel" onclick="exportTableExcel('branchTable','مقارنة_الفروع')">📊 Excel</button>
+        <button class="btn btn-pdf" onclick="exportSectionPDF('sec-branch','مقارنة_الفروع','تقرير مقارنة الفروع')">📄 PDF</button>
+      </div>
+    </div>
+    <div class="table-responsive"><table id="branchTable"><thead><tr><th>الفرع</th><th>السيارات</th><th>الصيانات</th><th>إجمالي الصيانة</th><th>اللترات</th><th>الوقود</th><th>الإجمالي</th><th>متوسط السيارة</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="card-box" id="sec-vehicle">
+    <div class="card-header">
+      <h2>تحليل مصاريف واستهلاك السيارات</h2>
+      <div class="export-pair">
+        <button class="btn btn-excel" onclick="exportTableExcel('vehicleTable','تحليل_السيارات')">📊 Excel</button>
+        <button class="btn btn-pdf" onclick="exportSectionPDF('sec-vehicle','تحليل_السيارات','تقرير تحليل السيارات')">📄 PDF</button>
+      </div>
+    </div>
+    <div class="table-responsive"><table id="vehicleTable"><thead><tr><th>الكود</th><th>اللوحة</th><th>النوع</th><th>الفرع</th><th>الصيانات</th><th>إجمالي الصيانة</th><th>التفويلات</th><th>اللترات</th><th>كم/لتر</th><th>الوقود</th><th>الإجمالي</th></tr></thead><tbody></tbody></table></div>
+  </section>
+</div>
+<script>
+var API_URL="https://google.com";
+let carsDB={},records=[],fuelRecords=[],cM=null,cB=null,cP=null,cQ=null,cC=null,fMaint=[],fFuel=[];
+if(typeof Chart!=='undefined'&&typeof ChartDataLabels!=='undefined')Chart.register(ChartDataLabels);
+const arMonths={'01':'يناير','02':'فبراير','03':'مارس','04':'أبريل','05':'مايو','06':'يونيو','07':'يوليو','08':'أغسطس','09':'سبتمبر','10':'أكتوبر','11':'نوفمبر','12':'ديسمبر'};
+function normD(d){if(!d)return"";let s=String(d).trim();if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);let m=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);if(m)return m[3]+"-"+m[2].padStart(2,'0')+"-"+m[1].padStart(2,'0');let dt=new Date(s);return!isNaN(dt)?dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,'0')+"-"+String(dt.getDate()).padStart(2,'0'):s;}
+function allowedB(){try{const u=JSON.parse(sessionStorage.getItem('swat_user')||localStorage.getItem('swat_user')||'null');if(!u||!u.branch||u.branch==='الكل'||u.branch==='ALL')return null;return String(u.branch).split(',').map(x=>x.trim()).filter(Boolean);}catch(e){return null;}}
+function okB(b){const a=allowedB();return!a||a.includes(String(b).trim());}
+function fmtM(ym){const m=String(ym).match(/^(\d{4})-(\d{2})/);return m?(arMonths[m[2]]||m[2])+' '+m[1]:ym;}
+function getQ(ym){const m=String(ym).match(/^(\d{4})-(\d{2})/);if(!m)return null;const q=Math.ceil(parseInt(m[2],10)/3);const n={1:'Q1 الربع الأول',2:'Q2 الربع الثاني',3:'Q3 الربع الثالث',4:'Q4 الربع الرابع'};return{k:m[1]+'-Q'+q,l:n[q]+' '+m[1]};}
+function fmt(n){return Math.round(Number(n)||0).toLocaleString('en-US');}
+
+async function fetchOnlineData(){
+  const st=document.getElementById('sync-status');st.textContent='جاري الجلب...';
+  try{
+    const res=await fetch(API_URL+'?t='+Date.now());const d=await res.json();
+    carsDB=d.extraCars||d.cars||{};
+    records=Array.isArray(d.records)?d.records.map(r=>({...r,date:normD(r.date)})):[];
+    fuelRecords=Array.isArray(d.fuelRecords)?d.fuelRecords.map(f=>({...f,date:normD(f.date)})):[];
+    st.textContent='متصل ✓ ('+records.length+' صيانة | '+fuelRecords.length+' وقود)';
+    populateFilters();buildCompareCheckboxes();updateDashboard();
+  }catch(e){st.textContent='خطأ اتصال بالسيرفر';st.style.color='#f87171';}
+}
+
+function populateFilters(){
+  const bSel=document.getElementById('branchFilter'),vSel=document.getElementById('vehicleFilter');
+  const bs=new Set();records.forEach(r=>{if(r.branch&&okB(r.branch))bs.add(r.branch)});fuelRecords.forEach(f=>{if(f.branch&&okB(f.branch))bs.add(f.branch)});
+  bSel.innerHTML='<option value="ALL">كل الفروع</option>'+Array.from(bs).sort().map(b=>`<option value="${b}">${b}</option>`).join('');
+  const cm=new Map();Object.keys(carsDB).forEach(k=>{if(okB(carsDB[k].branch))cm.set(k,k+' — '+(carsDB[k].plate||''))});records.forEach(r=>{if(r.car&&!cm.has(r.car)&&okB(r.branch))cm.set(r.car,r.car)});
+  vSel.innerHTML='<option value="ALL">كل السيارات</option>'+Array.from(cm.entries()).sort().map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
+}
+
+function updateDashboard(){
+  const bv=document.getElementById('branchFilter').value,vv=document.getElementById('vehicleFilter').value,df=document.getElementById('dateFrom').value,dt=document.getElementById('dateTo').value;
+  fMaint=records.filter(r=>okB(r.branch)&&(bv==='ALL'||r.branch===bv)&&(vv==='ALL'||r.car===vv)&&(!df||r.date>=df)&&(!dt||r.date<=dt));
+  fFuel=fuelRecords.filter(f=>okB(f.branch)&&(bv==='ALL'||f.branch===bv)&&(vv==='ALL'||f.car===vv)&&(!df||f.date>=df)&&(!dt||f.date<=dt));
+  let oil=0,parts=0,labor=0,fc=0,fl=0;
+  fMaint.forEach(r=>{oil+=+r.oil||0;parts+=+r.parts||0;labor+=+r.labor||0});
+  fFuel.forEach(f=>{fc+=+f.total||0;fl+=+f.liters||0});
+  document.getElementById('kpiTotal').textContent=fmt(oil+parts+labor+fc)+' ج.م';
+  document.getElementById('kpiFuel').textContent=fmt(fc)+' ج.م';
+  document.getElementById('kpiFuelLiters').textContent=fmt(fl)+' لتر | '+fFuel.length+' تفويلة';
+  document.getElementById('kpiOil').textContent=fmt(oil)+' ج.م';
+  document.getElementById('kpiParts').textContent=fmt(parts)+' ج.م';
+  document.getElementById('kpiLabor').textContent=fmt(labor)+' ج.م';
+  document.getElementById('kpiCount').textContent=fmt(fMaint.length);
+
+  const mm={},qm={};
+  fMaint.forEach(r=>{const ym=(r.date||'').slice(0,7);if(!ym)return;if(!mm[ym])mm[ym]={ym,cnt:0,oil:0,parts:0,labor:0,lit:0,fuel:0};mm[ym].cnt++;mm[ym].oil+=+r.oil||0;mm[ym].parts+=+r.parts||0;mm[ym].labor+=+r.labor||0;const q=getQ(ym);if(q){if(!qm[q.k])qm[q.k]={k:q.k,l:q.l,cnt:0,oil:0,parts:0,labor:0,lit:0,fuel:0};qm[q.k].cnt++;qm[q.k].oil+=+r.oil||0;qm[q.k].parts+=+r.parts||0;qm[q.k].labor+=+r.labor||0;}});
+  fFuel.forEach(f=>{const ym=(f.date||'').slice(0,7);if(!ym)return;if(!mm[ym])mm[ym]={ym,cnt:0,oil:0,parts:0,labor:0,lit:0,fuel:0};mm[ym].lit+=+f.liters||0;mm[ym].fuel+=+f.total||0;const q=getQ(ym);if(q){if(!qm[q.k])qm[q.k]={k:q.k,l:q.l,cnt:0,oil:0,parts:0,labor:0,lit:0,fuel:0};qm[q.k].lit+=+f.liters||0;qm[q.k].fuel+=+f.total||0;}});
+  const mL=Object.values(mm).sort((a,b)=>a.ym.localeCompare(b.ym)),qL=Object.values(qm).sort((a,b)=>a.k.localeCompare(b.k));
+
+  const renderRows=(arr,isQ)=>arr.map((x,i)=>{const s=x.oil+x.parts+x.labor+x.fuel;let tr='—';if(i>0){const ps=arr[i-1].oil+arr[i-1].parts+arr[i-1].labor+arr[i-1].fuel;if(ps>0){const p=((s-ps)/ps)*100;tr=p>0?`<span class="trend-up">▲ +${p.toFixed(1)}%</span>`:`<span class="trend-down">▼ ${p.toFixed(1)}%</span>`;}}return`<tr><td><b>${isQ?x.l:fmtM(x.ym)}</b></td><td>${x.cnt}</td><td>${fmt(x.oil)}</td><td>${fmt(x.parts)}</td><td>${fmt(x.labor)}</td><td>${fmt(x.lit)}</td><td>${fmt(x.fuel)}</td><td><b>${fmt(s)} ج.م</b></td><td>${tr}</td></tr>`;}).join('');
+  document.querySelector('#quarterTable tbody').innerHTML=renderRows(qL,true);
+  document.querySelector('#monthlyTable tbody').innerHTML=renderRows(mL,false);
+
+  const bm={};
+  fMaint.forEach(r=>{const b=r.branch||'غير محدد';if(!bm[b])bm[b]={b,cars:new Set(),cnt:0,m:0,lit:0,f:0};if(r.car)bm[b].cars.add(r.car);bm[b].cnt++;bm[b].m+=(+r.oil||0)+(+r.parts||0)+(+r.labor||0);});
+  fFuel.forEach(f=>{const b=f.branch||'غير محدد';if(!bm[b])bm[b]={b,cars:new Set(),cnt:0,m:0,lit:0,f:0};if(f.car)bm[b].cars.add(f.car);bm[b].lit+=+f.liters||0;bm[b].f+=+f.total||0;});
+  const bL=Object.values(bm).sort((a,b)=>(b.m+b.f)-(a.m+a.f));
+  document.querySelector('#branchTable tbody').innerHTML=bL.map(b=>`<tr><td><span class="badge-branch">${b.b}</span></td><td>${b.cars.size}</td><td>${b.cnt}</td><td>${fmt(b.m)}</td><td>${fmt(b.lit)}</td><td>${fmt(b.f)}</td><td><b>${fmt(b.m+b.f)} ج.م</b></td><td>${fmt((b.m+b.f)/(b.cars.size||1))}</td></tr>`).join('');
+
+  const vm={};
+  fMaint.forEach(r=>{const c=r.car||'-',ci=carsDB[c]||{};if(!vm[c])vm[c]={c,p:r.plate||ci.plate||'-',t:r.type||ci.type||'-',b:r.branch||ci.branch||'-',mc:0,m:0,fc:0,lit:0,f:0,ks:0,kn:0};vm[c].mc++;vm[c].m+=(+r.oil||0)+(+r.parts||0)+(+r.labor||0);});
+  fFuel.forEach(f=>{const c=f.car||'-',ci=carsDB[c]||{};if(!vm[c])vm[c]={c,p:f.plate||ci.plate||'-',t:ci.type||'-',b:f.branch||ci.branch||'-',mc:0,m:0,fc:0,lit:0,f:0,ks:0,kn:0};vm[c].fc++;vm[c].lit+=+f.liters||0;vm[c].f+=+f.total||0;if(+f.kmPerLiter>0){vm[c].ks+=+f.kmPerLiter;vm[c].kn++;}});
+  const vL=Object.values(vm).sort((a,b)=>(b.m+b.f)-(a.m+a.f));
+  document.querySelector('#vehicleTable tbody').innerHTML=vL.map(v=>`<tr><td><b>${v.c}</b></td><td>${v.p}</td><td>${v.t}</td><td><span class="badge-branch">${v.b}</span></td><td>${v.mc}</td><td>${fmt(v.m)}</td><td>${v.fc}</td><td>${fmt(v.lit)}</td><td>${v.kn?(v.ks/v.kn).toFixed(1):'-'}</td><td>${fmt(v.f)}</td><td style="color:#dc2626"><b>${fmt(v.m+v.f)} ج.م</b></td></tr>`).join('');
+
+  drawCharts(mL,qL,bL,{fuel:fc,parts,oil,labor});updateCustomComparison();
+}
+
+function buildCompareCheckboxes(){
+  const mode=document.getElementById('compareMode').value,box=document.getElementById('compareCheckboxList');let items=[];
+  if(mode==='BRANCH'){const s=new Set();records.forEach(r=>{if(r.branch&&okB(r.branch))s.add(r.branch)});fuelRecords.forEach(f=>{if(f.branch&&okB(f.branch))s.add(f.branch)});items=Array.from(s).sort().map(x=>({v:x,l:x}));}
+  else{const m=new Map();Object.keys(carsDB).forEach(k=>{if(okB(carsDB[k].branch))m.set(k,k+' ('+(carsDB[k].plate||'-')+')')});items=Array.from(m.entries()).sort().map(([v,l])=>({v,l}));}
+  box.innerHTML=items.map((it,i)=>`<label class="checkbox-item" data-l="${it.l.toLowerCase()}"><input type="checkbox" value="${it.v}" ${i<3?'checked':''} onchange="updateCustomComparison()"><span>${it.l}</span></label>`).join('');
+  updateCustomComparison();
+}
+function filterCompareCheckboxes(){const q=document.getElementById('compareSearch').value.toLowerCase();document.querySelectorAll('#compareCheckboxList .checkbox-item').forEach(e=>e.style.display=e.dataset.l.includes(q)?'flex':'none');}
+function selectAllCompare(s){document.querySelectorAll('#compareCheckboxList .checkbox-item').forEach(e=>{if(e.style.display!=='none')e.querySelector('input').checked=s});updateCustomComparison();}
+
+function updateCustomComparison(){
+  const mode=document.getElementById('compareMode').value,sel=Array.from(document.querySelectorAll('#compareCheckboxList input:checked')).map(c=>c.value);
+  const rows=sel.map(k=>{let mc=0,m=0,fc=0,lit=0,f=0;fMaint.forEach(r=>{if((mode==='BRANCH'?r.branch:r.car)===k){mc++;m+=(+r.oil||0)+(+r.parts||0)+(+r.labor||0)}});fFuel.forEach(x=>{if((mode==='BRANCH'?x.branch:x.car)===k){fc++;lit+=+x.liters||0;f+=+x.total||0}});return{l:mode==='BRANCH'?k:k+' ('+((carsDB[k]||{}).plate||'-')+')',mc,m:Math.round(m),fc,lit:Math.round(lit),f:Math.round(f),t:Math.round(m+f)};});
+  document.querySelector('#customCompareTable tbody').innerHTML=rows.map(r=>`<tr><td><b>${r.l}</b></td><td>${r.mc}</td><td>${fmt(r.m)}</td><td>${r.fc}</td><td>${fmt(r.lit)}</td><td>${fmt(r.f)}</td><td style="color:#2563eb"><b>${fmt(r.t)} ج.م</b></td></tr>`).join('');
+  if(typeof Chart==='undefined')return;if(cC)cC.destroy();
+  cC=new Chart(document.getElementById('customCompareChart'),{type:'bar',data:{labels:rows.map(r=>r.l),datasets:[{label:'الوقود',data:rows.map(r=>r.f),backgroundColor:'#0284c7'},{label:'الصيانة',data:rows.map(r=>r.m),backgroundColor:'#2563eb'}]},options:{responsive:true,plugins:{datalabels:{display:c=>c.dataset.data[c.dataIndex]>0,color:'#fff',anchor:'center',align:'center',font:{weight:'bold',size:12},formatter:v=>fmt(v)}}}});
+}
+
+function drawCharts(mL,qL,bL,tot){
+  if(typeof Chart==='undefined')return;
+  const dl={display:c=>c.dataset.data[c.dataIndex]>0,color:'#fff',anchor:'center',align:'center',font:{weight:'bold',size:11},formatter:v=>fmt(v)};
+  if(cQ)cQ.destroy();cQ=new Chart(document.getElementById('quarterChart'),{type:'bar',data:{labels:qL.map(q=>q.l),datasets:[{label:'الوقود',data:qL.map(q=>Math.round(q.fuel)),backgroundColor:'#0284c7',stack:'q'},{label:'قطع غيار',data:qL.map(q=>Math.round(q.parts)),backgroundColor:'#ea580c',stack:'q'},{label:'زيوت',data:qL.map(q=>Math.round(q.oil)),backgroundColor:'#16a34a',stack:'q'},{label:'مصنعية',data:qL.map(q=>Math.round(q.labor)),backgroundColor:'#7c3aed',stack:'q'}]},options:{responsive:true,plugins:{datalabels:dl},scales:{x:{stacked:true},y:{stacked:true}}}});
+  if(cM)cM.destroy();cM=new Chart(document.getElementById('monthlyChart'),{type:'bar',data:{labels:mL.map(m=>fmtM(m.ym)),datasets:[{label:'الوقود',data:mL.map(m=>Math.round(m.fuel)),backgroundColor:'#0284c7',stack:'m'},{label:'قطع غيار',data:mL.map(m=>Math.round(m.parts)),backgroundColor:'#ea580c',stack:'m'},{label:'زيوت',data:mL.map(m=>Math.round(m.oil)),backgroundColor:'#16a34a',stack:'m'},{label:'مصنعية',data:mL.map(m=>Math.round(m.labor)),backgroundColor:'#7c3aed',stack:'m'}]},options:{responsive:true,plugins:{datalabels:dl},scales:{x:{stacked:true},y:{stacked:true}}}});
+  if(cB)cB.destroy();cB=new Chart(document.getElementById('branchChart'),{type:'bar',data:{labels:bL.map(b=>b.b),datasets:[{label:'الوقود',data:bL.map(b=>Math.round(b.f)),backgroundColor:'#0284c7',stack:'b'},{label:'الصيانة',data:bL.map(b=>Math.round(b.m)),backgroundColor:'#2563eb',stack:'b'}]},options:{responsive:true,plugins:{datalabels:dl},scales:{x:{stacked:true},y:{stacked:true}}}});
+  if(cP)cP.destroy();const pv=[Math.round(tot.fuel),Math.round(tot.parts),Math.round(tot.oil),Math.round(tot.labor)],ps=pv.reduce((a,b)=>a+b,0)||1;
+  cP=new Chart(document.getElementById('costPieChart'),{type:'doughnut',data:{labels:['الوقود','قطع غيار','زيوت','مصنعية'],datasets:[{data:pv,backgroundColor:['#0284c7','#ea580c','#16a34a','#7c3aed']}]},options:{responsive:true,plugins:{datalabels:{display:c=>c.dataset.data[c.dataIndex]>0,color:'#fff',font:{weight:'bold',size:11},formatter:v=>fmt(v)+'\n('+((v/ps)*100).toFixed(1)+'%)'}}}});
+}
+
+function exportTableExcel(id,name){if(typeof XLSX==='undefined')return;const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.table_to_sheet(document.getElementById(id)),name);XLSX.writeFile(wb,name+'.xlsx');}
+function exportAllExcel(){if(typeof XLSX==='undefined')return;const wb=XLSX.utils.book_new();['quarterTable','monthlyTable','branchTable','vehicleTable','customCompareTable'].forEach(id=>XLSX.utils.book_append_sheet(wb,XLSX.utils.table_to_sheet(document.getElementById(id)),id));XLSX.writeFile(wb,'تحليلات_سوات_الشاملة.xlsx');}
+function exportSectionPDF(id,name,title){const el=document.getElementById(id);if(!el)return;if(typeof html2pdf==='undefined'){window.print();return;}const cl=el.cloneNode(true);cl.querySelectorAll('.export-pair,.checkbox-panel,.filters-bar,button').forEach(b=>b.remove());const w=document.createElement('div');w.style.cssText='direction:rtl;font-family:Tahoma,sans-serif;padding:10px;background:#fff';w.innerHTML=`<div style="border-bottom:3px solid #0f172a;padding-bottom:8px;margin-bottom:12px"><h2>شركة سوات للأمن والحراسة ونقل الأموال</h2><p><b>${title}</b> — ${new Date().toLocaleDateString('ar-EG')}</p></div>`;w.appendChild(cl);document.body.appendChild(w);html2pdf().set({margin:8,filename:name+'.pdf',html2canvas:{scale:2},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'}}).from(w).save().then(()=>document.body.removeChild(w));}
+
+window.addEventListener('load',fetchOnlineData);
+</script>
+</body>
+</html>
