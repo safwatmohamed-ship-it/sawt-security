@@ -273,11 +273,17 @@ function drawCharts(mL,qL,bL,tot){
 
 function exportTableExcel(id,name){if(typeof XLSX==='undefined')return;const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.table_to_sheet(document.getElementById(id)),name);XLSX.writeFile(wb,name+'.xlsx');}
 function exportAllExcel(){if(typeof XLSX==='undefined')return;const wb=XLSX.utils.book_new();['quarterTable','monthlyTable','branchTable','vehicleTable','customCompareTable'].forEach(id=>XLSX.utils.book_append_sheet(wb,XLSX.utils.table_to_sheet(document.getElementById(id)),id));XLSX.writeFile(wb,'تحليلات_سوات_الشاملة.xlsx');}
-function exportSectionPDF(id,name,title){const el=document.getElementById(id);if(!el)return;if(typeof html2pdf==='undefined'){window.print();return;}const cl=el.cloneNode(true);cl.querySelectorAll('.export-pair,.checkbox-panel,.filters-bar,button').forEach(b=>b.remove());const w=document.createElement('div');w.style.cssText='direction:rtl;font-family:Tahoma,sans-serif;padding:10px;background:#fff';w.innerHTML=`<div style="border-bottom:3px solid #0f172a;padding-bottom:8px;margin-bottom:12px"><h2>شركة سوات للأمن والحراسة ونقل الأموال</h2><p><b>${title}</b> — ${new Date().toLocaleDateString('ar-EG')}</p></div>`;w.appendChild(cl);document.body.appendChild(w);html2pdf().set({margin:8,filename:name+'.pdf',html2canvas:{scale:2},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'}}).from(w).save().then(()=>document.body.removeChild(w));}
-
-window.addEventListener('load',fetchOnlineData);
-</script>
-</body>
-</html>
+function exportSectionPDF(id,name,title){
+  const el=document.getElementById(id);if(!el)return;
+  if(typeof html2pdf==='undefined'){window.print();return;}
+  const cl=el.cloneNode(true);
+  cl.querySelectorAll('.export-pair,.checkbox-panel,.filters-bar,button').forEach(b=>b.remove());
+  cl.querySelectorAll('.table-responsive').forEach(t=>{t.style.maxHeight='none';t.style.overflow='visible';});
+  const w=document.createElement('div');
+  w.style.cssText='direction:rtl;font-family:Tahoma,sans-serif;padding:15px;background:#fff;color:#0f172a;width:1100px;';
+  w.innerHTML=`<div style="border-bottom:3px solid #0f172a;padding-bottom:8px;margin-bottom:12px"><h2>شركة سوات للأمن والحراسة ونقل الأموال</h2><p><b>${title}</b> — ${new Date().toLocaleDateString('ar-EG')}</p></div>`;
+  w.appendChild(cl);
+  html2pdf().set({margin:8,filename:name+'.pdf',image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,scrollY:0,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'}}).from(w).save();
+}
 
 ch:x.car)===k){fc++;lit+=+x.liters||0;f+=+x.total||0}});return{l:mode==='BRANCH'?k:k+' ('+((carsDB[k]||{}).plate||'-')+')',mc,m:Math.round(m),fc,lit:Math.round(lit),f:Math.round(f),t:Math.round(m+f)};});
