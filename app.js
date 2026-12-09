@@ -714,3 +714,81 @@ function exportToCSV() {
 }
 
 if (sessionStorage.getItem('swat_user')) { currentUser = JSON.parse(sessionStorage.getItem('swat_user')); startApp(); syncOnline(); }
+function importMaintenanceExcel(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+
+            if (!jsonRows.length) {
+                alert("الملف فارغ!");
+                return;
+            }
+
+            const newRecords = [];
+            jsonRows.forEach((row, idx) => {
+                // قراءة كود السيارة بمرونة أياً كان اسم العمود في الإكسل
+                const carCode = String(row["كود السيارة"] || row["الكود"] || row["كود"] || row["car"] || "").trim();
+                if (!carCode) return;
+
+                // جلب بيانات السيارة المسجلة على السيستم لإكمال الناقص تلقائياً
+                const carInfo = carsDB[carCode] || {};
+
+                const rawDate = row["التاريخ"] || row["تاريخ"] || row["date"] || "";
+                const dateStr = normalizeDate(rawDate);
+                const plate = String(row["اللوحة"] || row["رقم اللوحة"] || row["plate"] || "").trim() || carInfo.plate || "غير مسجل";
+                const branch = String(row["الفرع"] || row["branch"] || "").trim() || carInfo.branch || "غير محدد";
+                const type = String(row["النوع"] || row["النوع والموديل"] || row["type"] || "").trim() || carInfo.type || "-";
+                const km = String(row["العداد"] || row["قراءة العداد"] || row["km"] || "-").trim() || "-";
+                const desc = String(row["البيان"] || row["بيان الصيانة"] || row["الوصف"] || row["desc"] || "صيانة سابقة").trim();
+                const oil = Number(row["زيوت"] || row["زيوت وفلاتر"] || row["oil"] || 0) || 0;
+                const parts = Number(row["قطع غيار"] || row["parts"] || 0) || 0;
+                const labor = Number(row["مصنعية"] || row["المصنعية"] || row["labor"] || 0) || 0;
+                const invoiceUrl = String(row["الفاتورة"] || row["رابط الفاتورة"] || row["invoiceUrl"] || "").trim();
+                const recId = String(row["رقم الصيانة"] || row["رقم الإذن"] || row["id"] || ("IMP-" + Date.now() + "-" + idx)).trim();
+
+                const recObj = {
+                    id: recId,
+                    date: dateStr,
+                    car: carCode,
+                    plate: plate,
+                    type: type,
+                    branch: branch,
+                    km: km,
+                    desc: desc,
+                    oil: oil,
+                    parts: parts,
+                    labor: labor,
+                    invoiceUrl: invoiceUrl,
+                    by: (currentUser && currentUser.name) ? currentUser.name : "استيراد إكسل"
+                };
+
+                newRecords.push(recObj);
+                records.unshift(recObj);
+            });
+
+            if (newRecords.length === 0) {
+                alert("لم يتم العثور على صفوف صالحة! تأكد من وجود عمود باسم 'كود السيارة' أو 'الكود'.");
+                return;
+            }
+
+            // تحديث الجدول فوراً وإرسال البيانات لجوجل شيت
+            renderTable();
+            if (typeof checkAllAlerts === "function") checkAllAlerts();
+            sendToServer({ action: "import_records", rows: newRecords });
+
+            alert("تم استيراد " + newRecords.length + " حركة صيانة بنجاح وإكمال بيانات اللوحات والفروع تلقائياً!");
+        } catch (err) {
+            alert("حدث خطأ أثناء قراءة الملف: " + err.message);
+        } finally {
+            event.target.value = "";
+        }
+    };
+    reader.readAsArrayBuffer(file);
+}
