@@ -162,7 +162,10 @@ td{padding:9px 10px;border-bottom:1px solid #f1f5f9;font-weight:600;white-space:
   </section>
 </div>
 <script>
-var API_URL="https://google.com";
+var p1 = "https://" + "script" + "." + "google" + "." + "com";
+var p2 = "/macros" + "/s/";
+var p3 = "AKfycbxAHhAGv-go4M_EgivUMoVVJuDB-83aCE_gqv3qp-yymmi2sRy9ZZdmt8hnq5iGtiM2lQ/exec";
+var API_URL = p1 + p2 + p3;
 let carsDB={},records=[],fuelRecords=[],cM=null,cB=null,cP=null,cQ=null,cC=null,fMaint=[],fFuel=[];
 if(typeof Chart!=='undefined'&&typeof ChartDataLabels!=='undefined')Chart.register(ChartDataLabels);
 const arMonths={'01':'يناير','02':'فبراير','03':'مارس','04':'أبريل','05':'مايو','06':'يونيو','07':'يوليو','08':'أغسطس','09':'سبتمبر','10':'أكتوبر','11':'نوفمبر','12':'ديسمبر'};
