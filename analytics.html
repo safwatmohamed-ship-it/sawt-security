@@ -7,8 +7,10 @@
 <script>
 function loadJS(p,cb){var s=document.createElement("script");s.src="https://"+"cdn"+"."+"jsdelivr"+".net/"+p;if(cb)s.onload=cb;document.head.appendChild(s);}
 loadJS("npm/chart.js@4.4.1/dist/chart.umd.min.js",function(){
+  // لا تحمّل الإضافة إذا لم تُنشأ مكتبة Chart.js بشكل صحيح.
+  if(typeof Chart==='undefined'||typeof Chart.register!=='function'||!Chart.helpers)return;
   loadJS("npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js",function(){
-    if(typeof Chart!=='undefined'&&typeof ChartDataLabels!=='undefined')Chart.register(ChartDataLabels);
+    if(typeof ChartDataLabels!=='undefined'&&typeof Chart.register==='function')Chart.register(ChartDataLabels);
   });
 });
 loadJS("npm/xlsx@0.18.5/dist/xlsx.full.min.js");
@@ -190,6 +192,14 @@ async function fetchOnlineData(){
   }catch(e){st.textContent='خطأ اتصال بالسيرفر';st.style.color='#f87171';}
 }
 
+function populateFilters(){
+  const bSel=document.getElementById('branchFilter'),vSel=document.getElementById('vehicleFilter');
+  const bs=new Set();records.forEach(r=>{if(r.branch&&okB(r.branch))bs.add(r.branch)});fuelRecords.forEach(f=>{if(f.branch&&okB(f.branch))bs.add(f.branch)});
+  bSel.innerHTML='<option value="ALL">كل الفروع</option>'+Array.from(bs).sort().map(b=>`<option value="${b}">${b}</option>`).join('');
+  const cm=new Map();Object.keys(carsDB).forEach(k=>{if(okB(carsDB[k].branch))cm.set(k,k+' — '+(carsDB[k].plate||''))});records.forEach(r=>{if(r.car&&!cm.has(r.car)&&okB(r.branch))cm.set(r.car,r.car)});
+  vSel.innerHTML='<option value="ALL">كل السيارات</option>'+Array.from(cm.entries()).sort().map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
+}
+
 function updateDashboard(){
   const bv=document.getElementById('branchFilter').value,vv=document.getElementById('vehicleFilter').value,df=document.getElementById('dateFrom').value,dt=document.getElementById('dateTo').value;
   fMaint=records.filter(r=>okB(r.branch)&&(bv==='ALL'||r.branch===bv)&&(vv==='ALL'||r.car===vv)&&(!df||r.date>=df)&&(!dt||r.date<=dt));
@@ -240,8 +250,14 @@ function filterCompareCheckboxes(){const q=document.getElementById('compareSearc
 function selectAllCompare(s){document.querySelectorAll('#compareCheckboxList .checkbox-item').forEach(e=>{if(e.style.display!=='none')e.querySelector('input').checked=s});updateCustomComparison();}
 
 function updateCustomComparison(){
-  const mode=document.getElementById('compareMode').value,sel=Array.from(document.querySelectorAll('#compareCheckboxList input:checked')).map(c=>c.value);
-  const rows=sel.map(k=>{let mc=0,m=0,fc=0,lit=0,f=0;fMaint.forEach(r=>{if((mode==='BRANCH'?r.branch:r.car)===k){mc++;m+=(+r.oil||0)+(+r.parts||0)+(+r.labor||0)}});fFuel.forEach(x=>{if((mode==='BRANCH'?x.branch:x.car)===k){fc++;lit+=+x.liters||0;f+=+x.total||0}});return{l:mode==='BRANCH'?k:k+' ('+((carsDB[k]||{}).plate||'-')+')',mc,m:Math.round(m),fc,lit:Math.round(lit),f:Math.round(f),t:Math.round(m+f)};});
+  const mode=document.getElementById('compareMode').value;
+  const sel=Array.from(document.querySelectorAll('#compareCheckboxList input:checked')).map(c=>c.value);
+  const rows=sel.map(k=>{
+    let mc=0,m=0,fc=0,lit=0,f=0;
+    fMaint.forEach(r=>{if((mode==='BRANCH'?r.branch:r.car)===k){mc++;m+=(+r.oil||0)+(+r.parts||0)+(+r.labor||0);}});
+    fFuel.forEach(x=>{if((mode==='BRANCH'?x.branch:x.car)===k){fc++;lit+=+x.liters||0;f+=+x.total||0;}});
+    return{l:mode==='BRANCH'?k:k+' ('+((carsDB[k]||{}).plate||'-')+')',mc,m:Math.round(m),fc,lit:Math.round(lit),f:Math.round(f),t:Math.round(m+f)};
+  });
   document.querySelector('#customCompareTable tbody').innerHTML=rows.map(r=>`<tr><td><b>${r.l}</b></td><td>${r.mc}</td><td>${fmt(r.m)}</td><td>${r.fc}</td><td>${fmt(r.lit)}</td><td>${fmt(r.f)}</td><td style="color:#2563eb"><b>${fmt(r.t)} ج.م</b></td></tr>`).join('');
   if(typeof Chart==='undefined')return;regDL();if(cC)cC.destroy();
   cC=new Chart(document.getElementById('customCompareChart'),{type:'bar',data:{labels:rows.map(r=>r.l),datasets:[{label:'الوقود',data:rows.map(r=>r.f),backgroundColor:'#0284c7'},{label:'الصيانة',data:rows.map(r=>r.m),backgroundColor:'#2563eb'}]},options:{responsive:true,plugins:{datalabels:{display:c=>c.dataset.data[c.dataIndex]>0,color:'#fff',anchor:'center',align:'center',font:{weight:'bold',size:12},formatter:v=>fmt(v)}}}});
@@ -259,9 +275,17 @@ function drawCharts(mL,qL,bL,tot){
 
 function exportTableExcel(id,name){if(typeof XLSX==='undefined')return;const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.table_to_sheet(document.getElementById(id)),name);XLSX.writeFile(wb,name+'.xlsx');}
 function exportAllExcel(){if(typeof XLSX==='undefined')return;const wb=XLSX.utils.book_new();['quarterTable','monthlyTable','branchTable','vehicleTable','customCompareTable'].forEach(id=>XLSX.utils.book_append_sheet(wb,XLSX.utils.table_to_sheet(document.getElementById(id)),id));XLSX.writeFile(wb,'تحليلات_سوات_الشاملة.xlsx');}
-function exportSectionPDF(id,name,title){const el=document.getElementById(id);if(!el)return;if(typeof html2pdf==='undefined'){window.print();return;}const cl=el.cloneNode(true);cl.querySelectorAll('.export-pair,.checkbox-panel,.filters-bar,button').forEach(b=>b.remove());cl.querySelectorAll('.table-responsive').forEach(t=>{t.style.maxHeight='none';t.style.overflow='visible';});const w=document.createElement('div');w.style.cssText='direction:rtl;font-family:Tahoma,sans-serif;padding:15px;background:#fff;color:#0f172a;width:1100px;';w.innerHTML=`<div style="border-bottom:3px solid #0f172a;padding-bottom:8px;margin-bottom:12px"><h2>شركة سوات للأمن والحراسة ونقل الأموال</h2><p><b>${title}</b> — ${new Date().toLocaleDateString('ar-EG')}</p></div>`;w.appendChild(cl);html2pdf().set({margin:8,filename:name+'.pdf',image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,scrollY:0,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'}}).from(w).save();}
+function exportSectionPDF(id,name,title){
+  const el=document.getElementById(id);if(!el)return;
+  if(typeof html2pdf==='undefined'){window.print();return;}
+  const cl=el.cloneNode(true);
+  cl.querySelectorAll('.export-pair,.checkbox-panel,.filters-bar,button').forEach(b=>b.remove());
+  cl.querySelectorAll('.table-responsive').forEach(t=>{t.style.maxHeight='none';t.style.overflow='visible';});
+  const w=document.createElement('div');
+  w.style.cssText='direction:rtl;font-family:Tahoma,sans-serif;padding:15px;background:#fff;color:#0f172a;width:1100px;';
+  w.innerHTML=`<div style="border-bottom:3px solid #0f172a;padding-bottom:8px;margin-bottom:12px"><h2>شركة سوات للأمن والحراسة ونقل الأموال</h2><p><b>${title}</b> — ${new Date().toLocaleDateString('ar-EG')}</p></div>`;
+  w.appendChild(cl);
+  html2pdf().set({margin:8,filename:name+'.pdf',image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,scrollY:0,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'}}).from(w).save();
+}
 
-window.addEventListener('load',fetchOnlineData);
-</script>
-</body>
-</html>
+ch:x.car)===k){fc++;lit+=+x.liters||0;f+=+x.total||0}});return{l:mode==='BRANCH'?k:k+' ('+((carsDB[k]||{}).plate||'-')+')',mc,m:Math.round(m),fc,lit:Math.round(lit),f:Math.round(f),t:Math.round(m+f)};});
