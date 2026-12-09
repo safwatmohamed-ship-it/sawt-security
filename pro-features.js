@@ -160,3 +160,17 @@ function openCarHistoryCard(carCode) {
             <div style="max-height:220px; overflow-y:auto; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:15px;">
                 <table style="width:100%; border-collapse:collapse; text-align:right; font-size:0.82rem;">
                     <thead style="background:#0f172a; color:#fff; position:sticky; top:0;">
+// إخفاء تنبيه صيانة الزيوت المكدس نهائياً وإبقاء تنبيه التراخيص فقط بشكل أنيق
+(function cleanAlertsObserver() {
+    const applyClean = () => {
+        const wrapper = document.getElementById('alerts-wrapper');
+        if (!wrapper) return;
+        // إخفاء أي صندوق تنبيه خاص بالزيوت
+        wrapper.querySelectorAll('div').forEach(div => {
+            if (div.textContent.includes('تنبيه صيانة الزيوت') || div.textContent.includes('قطعت')) {
+                div.style.display = 'none';
+            }
+        });
+    };
+    setInterval(applyClean, 400);
+})();
