@@ -177,6 +177,7 @@ function okB(b){const a=allowedB();return!a||a.includes(String(b).trim());}
 function fmtM(ym){const m=String(ym).split('-');return m.length>=2?(arMonths[m[1]]||m[1])+' '+m[0]:ym;}
 function getQ(ym){const m=String(ym).split('-');if(m.length<2)return null;const q=Math.ceil(parseInt(m[1],10)/3);const n={1:'Q1 الربع الأول',2:'Q2 الربع الثاني',3:'Q3 الربع الثالث',4:'Q4 الربع الرابع'};return{k:m[0]+'-Q'+q,l:n[q]+' '+m[0]};}
 function fmt(n){return Math.round(Number(n)||0).toLocaleString('en-US');}
+function regDL(){if(typeof Chart!=='undefined'&&typeof ChartDataLabels!=='undefined'&&!Chart.registry.plugins.get('datalabels'))Chart.register(ChartDataLabels);}
 
 async function fetchOnlineData(){
   const st=document.getElementById('sync-status');st.textContent='جاري الجلب...';
