@@ -162,12 +162,9 @@ td{padding:9px 10px;border-bottom:1px solid #f1f5f9;font-weight:600;white-space:
   </section>
 </div>
 <script>
-var p1 = "https://" + "script" + "." + "google" + "." + "com";
-var p2 = "/macros" + "/s/";
-var p3 = "AKfycbxAHhAGv-go4M_EgivUMoVVJuDB-83aCE_gqv3qp-yymmi2sRy9ZZdmt8hnq5iGtiM2lQ/exec";
-var API_URL = p1 + p2 + p3;
+var p1="https://"+"script"+"."+"google"+"."+"com",p2="/macros"+"/s/",p3="AKfycbxAHhAGv-go4M_EgivUMoVVJuDB-83aCE_gqv3qp-yymmi2sRy9ZZdmt8hnq5iGtiM2lQ/exec";
+var API_URL=p1+p2+p3;
 let carsDB={},records=[],fuelRecords=[],cM=null,cB=null,cP=null,cQ=null,cC=null,fMaint=[],fFuel=[];
-if(typeof Chart!=='undefined'&&typeof ChartDataLabels!=='undefined')Chart.register(ChartDataLabels);
 const arMonths={'01':'يناير','02':'فبراير','03':'مارس','04':'أبريل','05':'مايو','06':'يونيو','07':'يوليو','08':'أغسطس','09':'سبتمبر','10':'أكتوبر','11':'نوفمبر','12':'ديسمبر'};
 function normD(d){if(!d)return"";let s=String(d).trim();if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);let m=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);if(m)return m[3]+"-"+m[2].padStart(2,'0')+"-"+m[1].padStart(2,'0');let dt=new Date(s);return!isNaN(dt)?dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,'0')+"-"+String(dt.getDate()).padStart(2,'0'):s;}
 function allowedB(){try{const u=JSON.parse(sessionStorage.getItem('swat_user')||localStorage.getItem('swat_user')||'null');if(!u||!u.branch||u.branch==='الكل'||u.branch==='ALL')return null;return String(u.branch).split(',').map(x=>x.trim()).filter(Boolean);}catch(e){return null;}}
@@ -175,6 +172,7 @@ function okB(b){const a=allowedB();return!a||a.includes(String(b).trim());}
 function fmtM(ym){const m=String(ym).match(/^(\d{4})-(\d{2})/);return m?(arMonths[m[2]]||m[2])+' '+m[1]:ym;}
 function getQ(ym){const m=String(ym).match(/^(\d{4})-(\d{2})/);if(!m)return null;const q=Math.ceil(parseInt(m[2],10)/3);const n={1:'Q1 الربع الأول',2:'Q2 الربع الثاني',3:'Q3 الربع الثالث',4:'Q4 الربع الرابع'};return{k:m[1]+'-Q'+q,l:n[q]+' '+m[1]};}
 function fmt(n){return Math.round(Number(n)||0).toLocaleString('en-US');}
+function regDL(){if(typeof Chart!=='undefined'&&typeof ChartDataLabels!=='undefined'&&!Chart.registry.plugins.get('datalabels'))Chart.register(ChartDataLabels);}
 
 async function fetchOnlineData(){
   const st=document.getElementById('sync-status');st.textContent='جاري الجلب...';
@@ -247,14 +245,14 @@ function selectAllCompare(s){document.querySelectorAll('#compareCheckboxList .ch
 
 function updateCustomComparison(){
   const mode=document.getElementById('compareMode').value,sel=Array.from(document.querySelectorAll('#compareCheckboxList input:checked')).map(c=>c.value);
-  const rows=sel.map(k=>{let mc=0,m=0,fc=0,lit=0,f=0;fMaint.forEach(r=>{if((mode==='BRANCH'?r.branch:r.car)===k){mc++;m+=(+r.oil||0)+(+r.parts||0)+(+r.labor||0)}});fFuel.forEach(x=>{if((mode==='BRANCH'?x.branch:x.car)===k){fc++;lit+=+x.liters||0;f+=+x.total||0}});return{l:mode==='BRANCH'?k:k+' ('+((carsDB[k]||{}).plate||'-')+')',mc,m:Math.round(m),fc,lit:Math.round(lit),f:Math.round(f),t:Math.round(m+f)};});
+  const rows=sel.map(k=>{let mc=0,m=0,fc=0,lit=0,f=0;fMaint.forEach(r=>{if((mode==='BRANCH'?r.branch:r.car)===k){mc++;m+=(+r.oil||0)+(+r.parts||0)+(+r.labor||0)}});fFuel.forEach(x=>{if  const rows=sel.map(k=>{let mc=0,m=0,fc=0,lit=0,f=0;fMaint.forEach(r=>{if((mode==='BRANCH'?r.branch:r.car)===k){mc++;m+=(+r.oil||0)+(+r.parts||0)+(+r.labor||0)}});fFuel.forEach(x=>{if((mode==='BRANCH'?x.branch:x.car)===k){fc++;lit+=+x.liters||0;f+=+x.total||0}});return{l:mode==='BRANCH'?k:k+' ('+((carsDB[k]||{}).plate||'-')+')',mc,m:Math.round(m),fc,lit:Math.round(lit),f:Math.round(f),t:Math.round(m+f)};});
   document.querySelector('#customCompareTable tbody').innerHTML=rows.map(r=>`<tr><td><b>${r.l}</b></td><td>${r.mc}</td><td>${fmt(r.m)}</td><td>${r.fc}</td><td>${fmt(r.lit)}</td><td>${fmt(r.f)}</td><td style="color:#2563eb"><b>${fmt(r.t)} ج.م</b></td></tr>`).join('');
-  if(typeof Chart==='undefined')return;if(cC)cC.destroy();
+  if(typeof Chart==='undefined')return;regDL();if(cC)cC.destroy();
   cC=new Chart(document.getElementById('customCompareChart'),{type:'bar',data:{labels:rows.map(r=>r.l),datasets:[{label:'الوقود',data:rows.map(r=>r.f),backgroundColor:'#0284c7'},{label:'الصيانة',data:rows.map(r=>r.m),backgroundColor:'#2563eb'}]},options:{responsive:true,plugins:{datalabels:{display:c=>c.dataset.data[c.dataIndex]>0,color:'#fff',anchor:'center',align:'center',font:{weight:'bold',size:12},formatter:v=>fmt(v)}}}});
 }
 
 function drawCharts(mL,qL,bL,tot){
-  if(typeof Chart==='undefined')return;
+  if(typeof Chart==='undefined')return;regDL();
   const dl={display:c=>c.dataset.data[c.dataIndex]>0,color:'#fff',anchor:'center',align:'center',font:{weight:'bold',size:11},formatter:v=>fmt(v)};
   if(cQ)cQ.destroy();cQ=new Chart(document.getElementById('quarterChart'),{type:'bar',data:{labels:qL.map(q=>q.l),datasets:[{label:'الوقود',data:qL.map(q=>Math.round(q.fuel)),backgroundColor:'#0284c7',stack:'q'},{label:'قطع غيار',data:qL.map(q=>Math.round(q.parts)),backgroundColor:'#ea580c',stack:'q'},{label:'زيوت',data:qL.map(q=>Math.round(q.oil)),backgroundColor:'#16a34a',stack:'q'},{label:'مصنعية',data:qL.map(q=>Math.round(q.labor)),backgroundColor:'#7c3aed',stack:'q'}]},options:{responsive:true,plugins:{datalabels:dl},scales:{x:{stacked:true},y:{stacked:true}}}});
   if(cM)cM.destroy();cM=new Chart(document.getElementById('monthlyChart'),{type:'bar',data:{labels:mL.map(m=>fmtM(m.ym)),datasets:[{label:'الوقود',data:mL.map(m=>Math.round(m.fuel)),backgroundColor:'#0284c7',stack:'m'},{label:'قطع غيار',data:mL.map(m=>Math.round(m.parts)),backgroundColor:'#ea580c',stack:'m'},{label:'زيوت',data:mL.map(m=>Math.round(m.oil)),backgroundColor:'#16a34a',stack:'m'},{label:'مصنعية',data:mL.map(m=>Math.round(m.labor)),backgroundColor:'#7c3aed',stack:'m'}]},options:{responsive:true,plugins:{datalabels:dl},scales:{x:{stacked:true},y:{stacked:true}}}});
@@ -271,3 +269,5 @@ window.addEventListener('load',fetchOnlineData);
 </script>
 </body>
 </html>
+
+ch:x.car)===k){fc++;lit+=+x.liters||0;f+=+x.total||0}});return{l:mode==='BRANCH'?k:k+' ('+((carsDB[k]||{}).plate||'-')+')',mc,m:Math.round(m),fc,lit:Math.round(lit),f:Math.round(f),t:Math.round(m+f)};});
