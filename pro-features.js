@@ -103,7 +103,7 @@ function openAnomalyHunter(){
 }
 function exportAnomalyExcel(){const d=window._lastAnomalyExport;if(!d)return;exportDataToExcel([{name:'اعلى_تكلفة',rows:d.hi},{name:'متكررة',rows:d.rep}],'كشف_الشذوذ');}
 
-function sendWhatsAppOrder(id){const r=(typeof records!=='undefined')?records.find(x=>String(x.id)===String(id)):null;if(!r)return;const t=(+r.oil||0)+(+r.parts||0)+(+r.labor||0);window.open('https://wa.me(`*شركة سوات — أمر شغل* 🛠️\n• التاريخ: ${r.date}\n• السيارة: ${r.car} (${r.plate})\n• الفرع: ${r.branch}\n• العداد: ${r.km}\n• البيان: ${r.desc}\n• الإجمالي: *${t} ج.م*`),'_blank');}
+function sendWhatsAppOrder(id){const r=(typeof records!=='undefined')?records.find(x=>String(x.id)===String(id)):null;if(!r)return;const t=(+r.oil||0)+(+r.parts||0)+(+r.labor||0);const msg='*شركة سوات — أمر شغل* | التاريخ: '+r.date+' | السيارة: '+r.car+' ('+r.plate+') | الفرع: '+r.branch+' | العداد: '+r.km+' | البيان: '+r.desc+' | الإجمالي: *'+t+' ج.م*';window.open('https://wa.me');}
 
 window.openFuelAuditModal=openFuelAuditModal;
 window.openExecutiveSummary=openExecutiveSummary;
