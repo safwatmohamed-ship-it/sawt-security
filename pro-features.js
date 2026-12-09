@@ -1,5 +1,5 @@
 // =========================================================
-// حزمة المميزات الاحترافية الذكية - شركة سوات (الإصدار الشامل)
+// حزمة المميزات الاحترافية الذكية - شركة سوات (نسخة مستقرة 100%)
 // =========================================================
 
 (function loadExportLibs() {
@@ -28,10 +28,7 @@ function exportDataToExcel(sheetsData, fileName) {
 function exportElementToPDF(elementId, fileName, titleText) {
     const el = document.getElementById(elementId);
     if (!el) return;
-    if (typeof html2pdf === 'undefined') {
-        window.print();
-        return;
-    }
+    if (typeof html2pdf === 'undefined') { window.print(); return; }
     const clone = el.cloneNode(true);
     clone.querySelectorAll('.no-print, button').forEach(b => b.remove());
     const wrapper = document.createElement('div');
@@ -76,8 +73,7 @@ function openCarHistoryCard(carCode) {
         totalLabor += Number(r.labor) || 0;
     });
     const totalMaintCost = totalOil + totalParts + totalLabor;
-
-    let totalFuelCost = 0, totalLiters = 0, kmSum = 0, kmCnt = 0;
+   let totalFuelCost = 0, totalLiters = 0, kmSum = 0, kmCnt = 0;
     carFuel.forEach(f => {
         totalFuelCost += Number(f.total) || 0;
         totalLiters += Number(f.liters) || 0;
@@ -159,18 +155,4 @@ function openCarHistoryCard(carCode) {
             <h4 style="margin-bottom:6px; color:#0f172a;">🛠️ سجل الصيانات (${carMaint.length} حركة):</h4>
             <div style="max-height:220px; overflow-y:auto; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:15px;">
                 <table style="width:100%; border-collapse:collapse; text-align:right; font-size:0.82rem;">
-                    <thead style="background:#0f172a; color:#fff; position:sticky; top:0;">
-// إخفاء تنبيه صيانة الزيوت المكدس نهائياً وإبقاء تنبيه التراخيص فقط بشكل أنيق
-(function cleanAlertsObserver() {
-    const applyClean = () => {
-        const wrapper = document.getElementById('alerts-wrapper');
-        if (!wrapper) return;
-        // إخفاء أي صندوق تنبيه خاص بالزيوت
-        wrapper.querySelectorAll('div').forEach(div => {
-            if (div.textContent.includes('تنبيه صيانة الزيوت') || div.textContent.includes('قطعت')) {
-                div.style.display = 'none';
-            }
-        });
-    };
-    setInterval(applyClean, 400);
-})();
+                    <thead style="background:#0f172a; color:#fff; position:sticky; top:0;"> 
