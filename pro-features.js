@@ -82,11 +82,32 @@ window.openAnomalyHunter=function(){
 
 function sendWhatsAppOrder(id){const r=getRecs().find(x=>String(x.id)===String(id));if(!r)return;const t=(+r.oil||0)+(+r.parts||0)+(+r.labor||0);const msg='*شركة سوات — أمر شغل* | التاريخ: '+r.date+' | السيارة: '+r.car+' ('+r.plate+') | الفرع: '+r.branch+' | العداد: '+r.km+' | البيان: '+r.desc+' | الإجمالي: *'+t+' ج.م*';window.open('https://wa.me');}
 
-setInterval(()=>{
-  const w=document.getElementById('alerts-wrapper');
-  if(w)w.querySelectorAll('div').forEach(d=>{if(d.textContent.includes('تنبيه صيانة الزيوت')||d.textContent.includes('قطعت'))d.style.display='none';});
-  const tb=document.getElementById('records-body');
-  if(tb)tb.querySelectorAll('tr').forEach(tr=>{const cs=tr.querySelectorAll('td');if(cs.length>=14){if(!cs[1].dataset.p){cs[1].dataset.p='1';cs[1].style.cursor='pointer';cs[1].onclick=()=>openCarHistoryCard(cs[1].textContent.trim());}if(!cs[13].querySelector('.btn-wa-pro')){const pb=cs[13].querySelector('.btn-print'),m=pb?pb.getAttribute('onclick')?.match(/printMaintenanceOrder\(['"]?([^'")]+)['"]?\)/):null;if(m&&m[1]){const b=document.createElement('button');b.className='btn btn-wa-pro';b.style.cssText='background:#16a34a;padding:4px 7px;font-size:.75rem;margin-right:3px';b.innerHTML='💬';b.onclick=()=>sendWhatsAppOrder(m[1]);cs[13].appendChild(b);}}}});
-  const db=document.getElementById('cars-dir-body');
-  if(db)db.querySelectorAll('tr').forEach(tr=>{const c=tr.querySelector('td:first-child');if(c&&!c.dataset.p){c.dataset.p='1';c.style.cssText='cursor:pointer;color:#2563eb;text-decoration:underline;font-weight:800';c.onclick=()=>openCarHistoryCard(c.textContent.trim());}});
-},500);
+let _lastRowCount = -1;
+setInterval(() => {
+  const w = document.getElementById('alerts-wrapper');
+  if (w && !w.dataset.cleaned) {
+    w.querySelectorAll('div').forEach(d => {
+      if (d.textContent.includes('تنبيه صيانة الزيوت') || d.textContent.includes('قطعت')) d.style.display = 'none';
+    });
+    if (w.children.length) w.dataset.cleaned = '1';
+  }
+  const tb = document.getElementById('records-body');
+  if (!tb || tb.rows.length === _lastRowCount) return;
+  _lastRowCount = tb.rows.length;
+  tb.querySelectorAll('tr').forEach(tr => {
+    const cs = tr.querySelectorAll('td');
+    if (cs.length >= 14) {
+      if (!cs[1].dataset.p) { cs[1].dataset.p = '1'; cs[1].style.cursor = 'pointer'; cs[1].onclick = () => openCarHistoryCard(cs[1].textContent.trim()); }
+      if (!cs[13].querySelector('.btn-wa-pro')) {
+        const pb = cs[13].querySelector('.btn-print'), m = pb ? pb.getAttribute('onclick')?.match(/printMaintenanceOrder\(['"]?([^'")]+)['"]?\)/) : null;
+        if (m && m[1]) { const b = document.createElement('button'); b.className = 'btn btn-wa-pro'; b.style.cssText = 'background:#16a34a;padding:4px 7px;font-size:.75rem;margin-right:3px'; b.innerHTML = '💬'; b.onclick = () => sendWhatsAppOrder(m[1]); cs[13].appendChild(b); }
+      }
+    }
+  });
+  const db = document.getElementById('cars-dir-body');
+  if (db) db.querySelectorAll('tr').forEach(tr => {
+    const c = tr.querySelector('td:first-child');
+    if (c && !c.dataset.p) { c.dataset.p = '1'; c.style.cssText = 'cursor:pointer;color:#2563eb;text-decoration:underline;font-weight:800'; c.onclick = () => openCarHistoryCard(c.textContent.trim()); }
+  });
+}, 2000);
+
