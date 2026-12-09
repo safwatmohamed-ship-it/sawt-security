@@ -792,3 +792,79 @@ function importMaintenanceExcel(event) {
     };
     reader.readAsArrayBuffer(file);
 }
+function importMaintenanceExcel(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const rowsMatrix = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: "" });
+
+            if (rowsMatrix.length < 2) {
+                alert("الملف فارغ!");
+                return;
+            }
+
+            const parseMoney = (val) => {
+                if (typeof val === "number") return val;
+                const cleaned = String(val || "").replace(/[^0-9.-]/g, "");
+                return Number(cleaned) || 0;
+            };
+
+            const newRecords = [];
+            for (let i = 1; i < rowsMatrix.length; i++) {
+                const r = rowsMatrix[i];
+                const carCode = String(r[0] || "").trim(); // العمود A: كود السيارة
+                if (!carCode || carCode === "كود السيارة") continue;
+
+                const carInfo = carsDB[carCode] || {};
+
+                const dateStr = normalizeDate(r[2]); // العمود C: التاريخ
+                const oil = parseMoney(r[3]);        // العمود D: تكلفة الزيوت والفلاتر
+                const parts = parseMoney(r[4]);      // العمود E: تكلفة قطع الغيار
+                const labor = parseMoney(r[5]);      // العمود F: مصنعيه
+                const km = String(r[7] || "-").trim() || "-"; // العمود H: ك م الصيانه
+                const desc = String(r[8] || "صيانة سابقة").trim(); // العمود I: البيان
+
+                const recObj = {
+                    id: "IMP-" + Date.now() + "-" + i,
+                    date: dateStr,
+                    car: carCode,
+                    plate: carInfo.plate || "غير مسجل",
+                    type: carInfo.type || "-",
+                    branch: carInfo.branch || "غير محدد",
+                    km: km,
+                    desc: desc,
+                    oil: oil,
+                    parts: parts,
+                    labor: labor,
+                    invoiceUrl: "",
+                    by: (currentUser && currentUser.name) ? currentUser.name : "استيراد إكسل"
+                };
+
+                newRecords.push(recObj);
+                records.unshift(recObj);
+            }
+
+            if (newRecords.length === 0) {
+                alert("لم يتم العثور على صفوف صالحة!");
+                return;
+            }
+
+            renderTable();
+            if (typeof checkAllAlerts === "function") checkAllAlerts();
+            sendToServer({ action: "import_records", rows: newRecords });
+
+            alert("تم استيراد " + newRecords.length + " حركة صيانة بنجاح!");
+        } catch (err) {
+            alert("حدث خطأ أثناء قراءة الملف: " + err.message);
+        } finally {
+            event.target.value = "";
+        }
+    };
+    reader.readAsArrayBuffer(file);
+}
