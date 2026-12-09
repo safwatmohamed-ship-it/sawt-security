@@ -1,5 +1,5 @@
 // =========================================================
-// حزمة المميزات الاحترافية الذكية - شركة سوات (نسخة مستقرة 100%)
+// حزمة المميزات الاحترافية الذكية - شركة سوات (الإصدار النهائي)
 // =========================================================
 
 (function loadExportLibs() {
@@ -73,7 +73,8 @@ function openCarHistoryCard(carCode) {
         totalLabor += Number(r.labor) || 0;
     });
     const totalMaintCost = totalOil + totalParts + totalLabor;
-   let totalFuelCost = 0, totalLiters = 0, kmSum = 0, kmCnt = 0;
+
+    let totalFuelCost = 0, totalLiters = 0, kmSum = 0, kmCnt = 0;
     carFuel.forEach(f => {
         totalFuelCost += Number(f.total) || 0;
         totalLiters += Number(f.liters) || 0;
@@ -155,4 +156,4 @@ function openCarHistoryCard(carCode) {
             <h4 style="margin-bottom:6px; color:#0f172a;">🛠️ سجل الصيانات (${carMaint.length} حركة):</h4>
             <div style="max-height:220px; overflow-y:auto; border:1px solid #cbd5e1; border-radius:8px; margin-bottom:15px;">
                 <table style="width:100%; border-collapse:collapse; text-align:right; font-size:0.82rem;">
-                    <thead style="background:#0f172a; color:#fff; position:sticky; top:0;"> 
+                    <thead style="background:#0f172a; color:#fff; position:sticky; top:0;">
