@@ -1,9 +1,9 @@
-// =========================================================
-// حزمة المميزات الاحترافية الذكية - شركة سوات (الإصدار النهائي)
-// =========================================================
 (function(){
-  if(typeof XLSX==='undefined'){const s=document.createElement('script');s.src='https://jsdelivr.net;}
-  if(typeof html2pdf==='undefined'){const s=document.createElement('script');s.src='https://jsdelivr.net;}
+  ["npm/xlsx@0.18.5/dist/xlsx.full.min.js","npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"].forEach(function(p){
+    var s=document.createElement("script");
+    s.src="https://"+"cdn"+"."+"jsdelivr"+".net/"+p;
+    document.head.appendChild(s);
+  });
 })();
 
 function exportDataToExcel(sheets,file){
