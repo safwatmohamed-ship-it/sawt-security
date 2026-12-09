@@ -724,84 +724,6 @@ function importMaintenanceExcel(event) {
             const data = new Uint8Array(e.target.result);
             const workbook = XLSX.read(data, { type: 'array' });
             const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-            const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
-
-            if (!jsonRows.length) {
-                alert("الملف فارغ!");
-                return;
-            }
-
-            const newRecords = [];
-            jsonRows.forEach((row, idx) => {
-                // قراءة كود السيارة بمرونة أياً كان اسم العمود في الإكسل
-                const carCode = String(row["كود السيارة"] || row["الكود"] || row["كود"] || row["car"] || "").trim();
-                if (!carCode) return;
-
-                // جلب بيانات السيارة المسجلة على السيستم لإكمال الناقص تلقائياً
-                const carInfo = carsDB[carCode] || {};
-
-                const rawDate = row["التاريخ"] || row["تاريخ"] || row["date"] || "";
-                const dateStr = normalizeDate(rawDate);
-                const plate = String(row["اللوحة"] || row["رقم اللوحة"] || row["plate"] || "").trim() || carInfo.plate || "غير مسجل";
-                const branch = String(row["الفرع"] || row["branch"] || "").trim() || carInfo.branch || "غير محدد";
-                const type = String(row["النوع"] || row["النوع والموديل"] || row["type"] || "").trim() || carInfo.type || "-";
-                const km = String(row["العداد"] || row["قراءة العداد"] || row["km"] || "-").trim() || "-";
-                const desc = String(row["البيان"] || row["بيان الصيانة"] || row["الوصف"] || row["desc"] || "صيانة سابقة").trim();
-                const oil = Number(row["زيوت"] || row["زيوت وفلاتر"] || row["oil"] || 0) || 0;
-                const parts = Number(row["قطع غيار"] || row["parts"] || 0) || 0;
-                const labor = Number(row["مصنعية"] || row["المصنعية"] || row["labor"] || 0) || 0;
-                const invoiceUrl = String(row["الفاتورة"] || row["رابط الفاتورة"] || row["invoiceUrl"] || "").trim();
-                const recId = String(row["رقم الصيانة"] || row["رقم الإذن"] || row["id"] || ("IMP-" + Date.now() + "-" + idx)).trim();
-
-                const recObj = {
-                    id: recId,
-                    date: dateStr,
-                    car: carCode,
-                    plate: plate,
-                    type: type,
-                    branch: branch,
-                    km: km,
-                    desc: desc,
-                    oil: oil,
-                    parts: parts,
-                    labor: labor,
-                    invoiceUrl: invoiceUrl,
-                    by: (currentUser && currentUser.name) ? currentUser.name : "استيراد إكسل"
-                };
-
-                newRecords.push(recObj);
-                records.unshift(recObj);
-            });
-
-            if (newRecords.length === 0) {
-                alert("لم يتم العثور على صفوف صالحة! تأكد من وجود عمود باسم 'كود السيارة' أو 'الكود'.");
-                return;
-            }
-
-            // تحديث الجدول فوراً وإرسال البيانات لجوجل شيت
-            renderTable();
-            if (typeof checkAllAlerts === "function") checkAllAlerts();
-            sendToServer({ action: "import_records", rows: newRecords });
-
-            alert("تم استيراد " + newRecords.length + " حركة صيانة بنجاح وإكمال بيانات اللوحات والفروع تلقائياً!");
-        } catch (err) {
-            alert("حدث خطأ أثناء قراءة الملف: " + err.message);
-        } finally {
-            event.target.value = "";
-        }
-    };
-    reader.readAsArrayBuffer(file);
-}
-function importMaintenanceExcel(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = function(e) {
-        try {
-            const data = new Uint8Array(e.target.result);
-            const workbook = XLSX.read(data, { type: 'array' });
-            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
             const rowsMatrix = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: "" });
 
             if (rowsMatrix.length < 2) {
@@ -815,18 +737,29 @@ function importMaintenanceExcel(event) {
                 return Number(cleaned) || 0;
             };
 
+            // دالة تحويل رقم تاريخ الإكسل (مثل 46032) إلى YYYY-MM-DD
+            const parseExcelDate = (val) => {
+                if (!val) return "";
+                if (typeof val === "number" && val > 20000) {
+                    const utcDays = Math.floor(val - 25569);
+                    const d = new Date(utcDays * 86400 * 1000);
+                    return d.toISOString().split("T")[0];
+                }
+                return normalizeDate(val);
+            };
+
             const newRecords = [];
             for (let i = 1; i < rowsMatrix.length; i++) {
                 const r = rowsMatrix[i];
-                const carCode = String(r[0] || "").trim(); // العمود A: كود السيارة
+                const carCode = String(r[0] || "").trim();
                 if (!carCode || carCode === "كود السيارة") continue;
 
                 const carInfo = carsDB[carCode] || {};
 
-                const dateStr = normalizeDate(r[2]); // العمود C: التاريخ
-                const oil = parseMoney(r[3]);        // العمود D: تكلفة الزيوت والفلاتر
-                const parts = parseMoney(r[4]);      // العمود E: تكلفة قطع الغيار
-                const labor = parseMoney(r[5]);      // العمود F: مصنعيه
+                const dateStr = parseExcelDate(r[2]); // العمود C: التاريخ مضبوط
+                const oil = parseMoney(r[3]);         // العمود D: تكلفة الزيوت والفلاتر
+                const parts = parseMoney(r[4]);       // العمود E: تكلفة قطع الغيار
+                const labor = parseMoney(r[5]);       // العمود F: مصنعيه
                 const km = String(r[7] || "-").trim() || "-"; // العمود H: ك م الصيانه
                 const desc = String(r[8] || "صيانة سابقة").trim(); // العمود I: البيان
 
@@ -859,7 +792,7 @@ function importMaintenanceExcel(event) {
             if (typeof checkAllAlerts === "function") checkAllAlerts();
             sendToServer({ action: "import_records", rows: newRecords });
 
-            alert("تم استيراد " + newRecords.length + " حركة صيانة بنجاح!");
+            alert("تم استيراد " + newRecords.length + " حركة صيانة بالتاريخ والمبالغ بنجاح!");
         } catch (err) {
             alert("حدث خطأ أثناء قراءة الملف: " + err.message);
         } finally {
