@@ -1,11 +1,4 @@
-(function(){
-  ["npm/xlsx@0.18.5/dist/xlsx.full.min.js","npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"].forEach(function(p){
-    var s=document.createElement("script");
-    s.src="https://"+"cdn"+"."+"jsdelivr"+".net/"+p;
-    document.head.appendChild(s);
-  });
-})();
-
+(function(){["npm/xlsx@0.18.5/dist/xlsx.full.min.js","npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"].forEach(p=>{var s=document.createElement("script");s.src="https://"+"cdn"+"."+"jsdelivr"+".net/"+p;document.head.appendChild(s);});const st=document.createElement('style');st.textContent='header,.header,.top-bar{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;padding:12px 16px!important}header button,header a,.header button,.header a{margin:2px!important;white-space:nowrap!important}';document.head.appendChild(st);})();
 function exportDataToExcel(sheets,file){
   if(typeof XLSX==='undefined'){alert('جاري تحميل مكتبة الإكسل، حاول بعد ثوانٍ...');return;}
   const wb=XLSX.utils.book_new();
@@ -104,7 +97,6 @@ function openAnomalyHunter(){
 function exportAnomalyExcel(){const d=window._lastAnomalyExport;if(!d)return;exportDataToExcel([{name:'اعلى_تكلفة',rows:d.hi},{name:'متكررة',rows:d.rep}],'كشف_الشذوذ');}
 
 function sendWhatsAppOrder(id){const r=(typeof records!=='undefined')?records.find(x=>String(x.id)===String(id)):null;if(!r)return;const t=(+r.oil||0)+(+r.parts||0)+(+r.labor||0);const msg='*شركة سوات — أمر شغل* | التاريخ: '+r.date+' | السيارة: '+r.car+' ('+r.plate+') | الفرع: '+r.branch+' | العداد: '+r.km+' | البيان: '+r.desc+' | الإجمالي: *'+t+' ج.م*';window.open('https://wa.me');}
-
 window.openFuelAuditModal=openFuelAuditModal;
 window.openExecutiveSummary=openExecutiveSummary;
 window.openAnomalyHunter=openAnomalyHunter;
