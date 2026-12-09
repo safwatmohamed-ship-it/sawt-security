@@ -373,7 +373,84 @@ function drawCharts(mL,qL,bL,tot){
 
 function exportTableExcel(id,name){if(typeof XLSX==='undefined')return;const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.table_to_sheet(document.getElementById(id)),name);XLSX.writeFile(wb,name+'.xlsx');}
 function exportAllExcel(){if(typeof XLSX==='undefined')return;const wb=XLSX.utils.book_new();['quarterTable','monthlyTable','branchTable','vehicleTable','customCompareTable'].forEach(id=>{if(document.getElementById(id))XLSX.utils.book_append_sheet(wb,XLSX.utils.table_to_sheet(document.getElementById(id)),id);});XLSX.writeFile(wb,'تحليلات_سوات_الشاملة.xlsx');}
-function exportSectionPDF(id,name,title){const el=document.getElementById(id);if(!el)return;if(typeof html2pdf==='undefined'){window.print();return;}const cl=el.cloneNode(true);cl.querySelectorAll('.export-pair,.checkbox-panel,.filters-bar,button').forEach(b=>b.remove());cl.querySelectorAll('.table-responsive').forEach(t=>{t.style.maxHeight='none';t.style.overflow='visible';});const w=document.createElement('div');w.style.cssText='direction:rtl;font-family:Tahoma,sans-serif;padding:15px;background:#fff;color:#0f172a;width:1100px;';w.innerHTML=`<div style="border-bottom:3px solid #0f172a;padding-bottom:8px;margin-bottom:12px"><h2>شركة سوات للأمن والحراسة ونقل الأموال</h2><p><b>${title}</b> — ${new Date().toLocaleDateString('ar-EG')}</p></div>`;w.appendChild(cl);html2pdf().set({margin:8,filename:name+'.pdf',image:{type:'jpeg',quality:0.98},html2canvas:{scale:2,scrollY:0,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'}}).from(w).save();}
+
+// تصدير PDF كامل بجميع الصفحات والجداول والرسوم البيانية دون قص
+function exportSectionPDF(id,name,title){
+  const el=document.getElementById(id);
+  if(!el)return;
+  if(typeof html2pdf==='undefined'){window.print();return;}
+
+  const oldScroll=window.scrollY;
+  window.scrollTo(0,0);
+
+  const cl=el.cloneNode(true);
+  cl.querySelectorAll('.export-pair,.checkbox-panel,.filters-bar,button').forEach(b=>b.remove());
+
+  cl.querySelectorAll('.table-responsive').forEach(t=>{
+    t.style.maxHeight='none';
+    t.style.height='auto';
+    t.style.overflow='visible';
+  });
+
+  const origCanvases=el.querySelectorAll('canvas');
+  const clonedCanvases=cl.querySelectorAll('canvas');
+  origCanvases.forEach((origC,idx)=>{
+    if(clonedCanvases[idx]){
+      const img=document.createElement('img');
+      img.src=origC.toDataURL('image/png',1.0);
+      img.style.width='100%';
+      img.style.maxHeight='320px';
+      img.style.objectFit='contain';
+      clonedCanvases[idx].parentNode.replaceChild(img,clonedCanvases[idx]);
+    }
+  });
+
+  cl.querySelectorAll('.card-box').forEach(card=>{
+    card.style.pageBreakInside='avoid';
+    card.style.breakInside='avoid';
+    card.style.boxShadow='none';
+    card.style.border='1px solid #cbd5e1';
+  });
+  cl.querySelectorAll('tr').forEach(tr=>{
+    tr.style.pageBreakInside='avoid';
+    tr.style.breakInside='avoid';
+  });
+
+  const w=document.createElement('div');
+  w.style.cssText='direction:rtl;font-family:Tahoma,sans-serif;padding:15px;background:#fff;color:#0f172a;width:1050px;height:auto;overflow:visible;';
+  w.innerHTML=`<div style="border-bottom:3px solid #0f172a;padding-bottom:8px;margin-bottom:14px"><h2>شركة سوات للأمن والحراسة ونقل الأموال</h2><p><b>${title}</b> — ${new Date().toLocaleDateString('ar-EG')}</p></div>`;
+  w.appendChild(cl);
+
+  const wrapperHost=document.createElement('div');
+  wrapperHost.style.cssText='position:absolute;top:0;left:0;z-index:-9999;background:#fff;width:1050px;';
+  wrapperHost.appendChild(w);
+  document.body.appendChild(wrapperHost);
+
+  const opt={
+    margin:[8,8,8,8],
+    filename:name+'.pdf',
+    image:{type:'jpeg',quality:0.98},
+    html2canvas:{
+      scale:2,
+      useCORS:true,
+      scrollX:0,
+      scrollY:0,
+      windowWidth:1050,
+      height:w.scrollHeight,
+      windowHeight:w.scrollHeight
+    },
+    jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},
+    pagebreak:{mode:['css','legacy'],avoid:['tr','.kpi-grid','.card-header']}
+  };
+
+  html2pdf().set(opt).from(w).save().then(()=>{
+    document.body.removeChild(wrapperHost);
+    window.scrollTo(0,oldScroll);
+  }).catch(()=>{
+    if(document.body.contains(wrapperHost))document.body.removeChild(wrapperHost);
+    window.scrollTo(0,oldScroll);
+  });
+}
 
 window.addEventListener('load',fetchOnlineData);
 </script>
