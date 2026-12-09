@@ -1,11 +1,14 @@
 (function(){
-  ["npm/xlsx@0.18.5/dist/xlsx.full.min.js","npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"].forEach(p=>{
-    var s=document.createElement("script");s.src="https://"+"cdn"+"."+"jsdelivr"+".net/"+p;document.head.appendChild(s);
-  });
   const st=document.createElement('style');
   st.textContent='header,.header,.top-bar{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;padding:12px 16px!important}header button,header a,.header button,.header a{margin:2px!important;white-space:nowrap!important}';
   document.head.appendChild(st);
 })();
+
+function loadScriptOnce(url, cb){
+  if(document.querySelector('script[src="'+url+'"]')) return cb();
+  const s=document.createElement('script'); s.src=url; s.onload=cb; document.head.appendChild(s);
+}
+
 
 function getRecs(){return(typeof records!=='undefined')?records:[];}
 function getFuel(){return(typeof fuelRecords!=='undefined')?fuelRecords:[];}
